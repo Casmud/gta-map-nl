@@ -267,10 +267,11 @@ const style={
     {id:'gebouw-schatting',type:'fill-extrusion',source:'brt','source-layer':'gebouwvlak',minzoom:13.5,layout:{visibility:'none'},paint:{
       'fill-extrusion-color':C.bld,'fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,15,10],'fill-extrusion-opacity':.95,'fill-extrusion-vertical-gradient':true}},
     {id:'meubilair',type:'fill-extrusion',source:'furniture',minzoom:16.5,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':1}},
-    {id:'gebouw-3d',type:'fill-extrusion',source:'bag3d',minzoom:13.5,paint:{
-      'fill-extrusion-color':['case',['boolean',['feature-state','sel'],false],'#ff5fb7',['==',['get','roof'],1],'#c3d1f3',['interpolate',['linear'],['get','h'],3,'#8fa9ea',20,C.bld,80,'#aac0f2',200,'#b9cdf6']],
+    {id:'gebouw-3d',filter:['!=',['get','roof'],1],type:'fill-extrusion',source:'bag3d',minzoom:13.5,paint:{
+      'fill-extrusion-color':['case',['boolean',['feature-state','sel'],false],'#ff5fb7',['interpolate',['linear'],['get','h'],3,'#8fa9ea',20,C.bld,80,'#aac0f2',200,'#b9cdf6']],
       'fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,15,['get','h']],
       'fill-extrusion-base':['get','b'],'fill-extrusion-opacity':.96,'fill-extrusion-vertical-gradient':true}},
+    {id:'daken',type:'fill-extrusion',source:'bag3d',minzoom:13.5,filter:['==',['get','roof'],1],paint:{'fill-extrusion-color':'#b2c5ef','fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,15,['get','h']],'fill-extrusion-base':['interpolate',['linear'],['zoom'],13.5,0,15,['get','b']],'fill-extrusion-opacity':.96,'fill-extrusion-vertical-gradient':false}},
     {id:'bomen',type:'fill-extrusion',source:'trees',minzoom:15,paint:{'fill-extrusion-color':['get','c'],
       'fill-extrusion-height':['interpolate',['linear'],['zoom'],15,0,16,['get','h']],'fill-extrusion-base':['interpolate',['linear'],['zoom'],15,0,16,['get','b']],'fill-extrusion-opacity':1}},
     {id:'landmarks',type:'fill-extrusion',source:'landmarks',minzoom:12.5,paint:{'fill-extrusion-color':['get','c'],
@@ -669,9 +670,14 @@ function roofParts(g,P,base){
   let best=0,ang=0;for(let i=0;i<pts.length-1;i++){const dx=pts[i+1][0]-pts[i][0],dy=pts[i+1][1]-pts[i][1],L=dx*dx+dy*dy;if(L>best){best=L;ang=Math.atan2(dy,dx);}}
   const ca=Math.cos(ang),sa=Math.sin(ang);
   const loc=pts.map(([x,y])=>[x*ca+y*sa,-x*sa+y*ca]); // u langs de nok, v dwars
-  const N=6,out=[];
+  // alleen voor (bijna) rechthoekige, niet te kleine delen; anders ontstaan punten en pieken
+  const us=loc.map(p=>p[0]),vs=loc.map(p=>p[1]),uw=Math.max(...us)-Math.min(...us),vw=Math.max(...vs)-Math.min(...vs);
+  let area=0;for(let i=0;i<loc.length-1;i++)area+=loc[i][0]*loc[i+1][1]-loc[i+1][0]*loc[i][1];area=Math.abs(area)/2;
+  if(vw<4||uw<4||area<30||area/(uw*vw)<.72)return null;
+  const vc=(Math.max(...vs)+Math.min(...vs))/2;
+  const N=Math.max(5,Math.min(14,Math.round((ridge-eaves)/.35))),out=[];
   for(let i=1;i<=N;i++){
-    const f=1-i/(N+.6),r=loc.map(([u,v])=>{const vv=v*f;return [cx+(u*ca-vv*sa)/kx,cy+(u*sa+vv*ca)/ky];});
+    const f=1-i/(N+.4),r=loc.map(([u,v])=>{const vv=vc+(v-vc)*f;return [cx+(u*ca-vv*sa)/kx,cy+(u*sa+vv*ca)/ky];});
     out.push({type:'Feature',geometry:{type:'Polygon',coordinates:[r]},properties:{fid:++fidSeq,roof:1,b:eaves+(i-1)*(ridge-eaves)/N,h:eaves+i*(ridge-eaves)/N}});
   }
   return {eaves,parts:out};
