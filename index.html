@@ -15,7 +15,7 @@ PICTURE: de kaart zelf, schermvullend, 2D boven en 3D birds-eye ingezoomd.
 COLOUR and TYPE: wit-blauwe stad, turquoise water, zandgeel, groen; donkere marine 'fog'; Barlow Condensed.
 LAYOUT: topbalk met tabs, iconenbalk links, knoppen rechtsonder, info-kaart rechts.
 */
-:root{--fog:#0c1a33;--ink:#fff;--pink:#ff5fb7;--panel:rgba(10,18,34,.82);--line:rgba(255,255,255,.14)}
+:root{--fog:#1b233f;--ink:#fff;--pink:#ff5fb7;--panel:rgba(10,18,34,.82);--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--fog);color:var(--ink);font:500 15px/1.4 Barlow,system-ui,sans-serif;overflow:hidden}
 #map{position:absolute;inset:0}
@@ -167,7 +167,7 @@ const POIS=[
 const HOME=[4.8932,52.3730]; // speler start op de Dam
 
 // ---------- stijl ----------
-const C={fog:'#0c1a33',land:'#e6ecf4',city:'#dbe3ef',water:'#3ccfe6',waterDeep:'#22b8d8',sand:'#f2e2a4',green:'#93c97b',forest:'#6fb35f',heath:'#a9c98c',bld:'#a9bfe4',bldTop:'#dfe8f8',road:'#ffffff',roadCase:'#c9d4e3',rail:'#b8c3d4'};
+const C={fog:'#1b233f',land:'#bfe5a4',farm:'#b4df98',city:'#eef3f8',water:'#5ad6ee',waterDeep:'#36c4e4',sand:'#f8eaa4',green:'#8fd27f',forest:'#62bd62',heath:'#a6d68a',bld:'#9fb6ea',bldTop:'#d4e0f8',road:'#ffffff',roadCase:'#bfcde6',rail:'#9fb0cc'};
 const BRT='https://api.pdok.nl/kadaster/brt-achtergrondkaart/ogc/v1/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt';
 const vt=['get','vistext'];
 const roadW=(big,mid,small)=>['interpolate',['exponential',1.6],['zoom'],8,['match',vt,['E-weg','autosnelweg','autosnelweg op brug'],big*.25,['hoofdweg','regionale weg','hoofdweg op brug','regionale weg op brug'],mid*.2,small*.05],13,['match',vt,['E-weg','autosnelweg','autosnelweg op brug'],big,['hoofdweg','regionale weg','hoofdweg op brug','regionale weg op brug'],mid,small*.5],17,['match',vt,['E-weg','autosnelweg','autosnelweg op brug'],big*4,['hoofdweg','regionale weg','hoofdweg op brug','regionale weg op brug'],mid*4,small*3]];
@@ -184,7 +184,7 @@ const style={
     {id:'land',type:'fill',source:'brt','source-layer':'nederland',paint:{'fill-color':C.land}},
     {id:'terrein',type:'fill',source:'brt','source-layer':'terreinvlak',paint:{'fill-antialias':false,'fill-color':['match',vt,
       ['zand','zand: dras, moeras, riet'],C.sand,['bos','bos: dras, moeras, riet'],C.forest,['heide','heide: dras, moeras, riet'],C.heath,
-      ['bebouwd gebied'],C.city,['zee','meer, plas'],C.water,['grasland','akkerland','overig','boomgaard','fruitkwekerij','boomkwekerij'],'#cfe3c2',
+      ['bebouwd gebied'],C.city,['zee','meer, plas'],C.water,['grasland','akkerland','overig','boomgaard','fruitkwekerij','boomkwekerij'],C.farm,
       ['steenglooing','aanlegsteiger'],'#c3ccd8','rgba(0,0,0,0)']}},
     {id:'water',type:'fill',source:'brt','source-layer':'waterdeelvlak',paint:{'fill-color':['match',vt,['zee'],C.waterDeep,['droogvallend'],'#8fe0ee',C.water]}},
     {id:'water-edge',type:'line',source:'brt','source-layer':'waterdeelvlak',minzoom:11,paint:{'line-color':'#e8fbff','line-width':['interpolate',['linear'],['zoom'],11,.5,16,2],'line-opacity':.7}},
@@ -192,18 +192,18 @@ const style={
     {id:'rail',type:'line',source:'brt','source-layer':'spoorbaandeellijn',filter:notTunnel,minzoom:9,paint:{'line-color':C.rail,'line-width':['interpolate',['linear'],['zoom'],9,.6,16,2.5],'line-dasharray':[3,2]}},
     {id:'weg-case',type:'line',source:'brt','source-layer':'wegdeellijn',filter:['all',notTunnel,['!=',vt,'fietspad']],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.roadCase,'line-width':roadW(4.2,3.2,2.2),'line-opacity':['interpolate',['linear'],['zoom'],8,.0,10,.9]}},
     {id:'weg',type:'line',source:'brt','source-layer':'wegdeellijn',filter:['all',notTunnel,['!=',vt,'fietspad']],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.road,'line-width':roadW(3,2.2,1.4)}},
-    {id:'gebouw-2d',type:'fill',source:'brt','source-layer':'gebouwvlak',minzoom:11,paint:{'fill-color':C.bld,'fill-outline-color':'#8ea6d0','fill-opacity':['interpolate',['linear'],['zoom'],11,.5,13,1]}},
+    {id:'gebouw-2d',type:'fill',source:'brt','source-layer':'gebouwvlak',minzoom:11,paint:{'fill-color':C.bld,'fill-outline-color':'#7f9ad6','fill-opacity':['interpolate',['linear'],['zoom'],11,.5,13,1]}},
     {id:'gebouw-schatting',type:'fill-extrusion',source:'brt','source-layer':'gebouwvlak',minzoom:13.5,layout:{visibility:'none'},paint:{
       'fill-extrusion-color':C.bld,'fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,15,10],'fill-extrusion-opacity':.95,'fill-extrusion-vertical-gradient':true}},
     {id:'gebouw-3d',type:'fill-extrusion',source:'bag3d',minzoom:13.5,paint:{
-      'fill-extrusion-color':['interpolate',['linear'],['get','h'],3,'#9fb6e0',20,C.bld,60,'#c9d7f1',150,C.bldTop],
+      'fill-extrusion-color':['interpolate',['linear'],['get','h'],3,'#8fa9ea',20,C.bld,80,'#aac0f2',200,'#b9cdf6'],
       'fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,15,['get','h']],
       'fill-extrusion-base':['get','b'],'fill-extrusion-opacity':.96,'fill-extrusion-vertical-gradient':true}},
     {id:'route-glow',type:'line',source:'route',layout:{'line-cap':'round'},paint:{'line-color':'#ffffff','line-width':9,'line-opacity':.85}},
     {id:'route',type:'line',source:'route',layout:{'line-cap':'round'},paint:{'line-color':'#ff5fb7','line-width':5}}
   ],
-  sky:{'sky-color':'#16284a','horizon-color':'#2a4677','fog-color':C.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35,'atmosphere-blend':.6},
-  light:{anchor:'viewport',color:'#ffffff',intensity:.35,position:[1.4,200,35]}
+  sky:{'sky-color':'#1b233f','horizon-color':'#2c3f6b','fog-color':C.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35,'atmosphere-blend':.6},
+  light:{anchor:'viewport',color:'#fff8ec',intensity:.22,position:[1.3,210,40]}
 };
 
 if(!window.maplibregl){document.getElementById('err').style.display='grid';document.getElementById('errMsg').textContent='De kaartbibliotheek kon niet laden. Controleer je internetverbinding.';throw new Error('no maplibre');}
@@ -275,7 +275,7 @@ $('rail').addEventListener('click',e=>{
   if(b.dataset.a==='home'){recenter();return;}
   const c=b.dataset.c;active.has(c)?active.delete(c):active.add(c);b.setAttribute('aria-pressed',active.has(c));updateVisibility();
 });
-$('legRows').innerHTML=[['Water',C.water],['Strand en duin',C.sand],['Park en gras','#cfe3c2'],['Bos',C.forest],['Bebouwd gebied',C.city],['Gebouwen',C.bld],['Buiten Nederland',C.fog]]
+$('legRows').innerHTML=[['Water',C.water],['Strand en duin',C.sand],['Platteland',C.land],['Heide',C.heath],['Bos',C.forest],['Bebouwd gebied',C.city],['Gebouwen',C.bld],['Buiten Nederland',C.fog]]
   .map(([n,c])=>`<div class="row"><span class="sw" style="background:${c}"></span>${n}</div>`).join('')+
   Object.values(CATS).map(v=>`<div class="row"><span class="sw" style="background:${v.c};border-radius:50%;width:16px"></span>${v.n}</div>`).join('');
 
