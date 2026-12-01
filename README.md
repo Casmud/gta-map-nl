@@ -22,3 +22,5 @@ Geen merknamen, logo's of assets van bestaande games; alleen de stijl is nageboo
 - Route over echte wegen (OSRM via routing.openstreetmap.de): auto, fiets of lopen.
 - Klik op een 3D-gebouw: highlight plus adres, bouwjaar, hoogte, gebruiksdoel.
 - Vereenvoudigde 3D-landmarks: Domtoren, Euromast, Erasmusbrug, Westertoren, molens van Kinderdijk en Zaanse Schans.
+- Hoogste zoom: schuine daken (benadering uit 3DBAG-dakhoogtes), huisnummers (PDOK BAG), straatnamen (BRT), groen en water in detail (BGT: struiken in 3D, kademuren, steigers, bruggen), straatmeubilair en wegmarkeringen (OpenStreetMap).
+- Lettertype voor labels: Noto Sans (SIL Open Font License), meegeleverd in `fonts/` via protomaps/basemaps-assets.
