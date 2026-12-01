@@ -69,11 +69,27 @@ html,body{margin:0;height:100%;background:var(--fog);color:var(--ink);font:500 1
 .player::after{content:"";position:absolute;width:52px;height:52px;border:2px solid #fff;border-radius:50%;opacity:.7;animation:pulse 2s infinite}
 @keyframes pulse{from{transform:scale(.6);opacity:.8}to{transform:scale(1.3);opacity:0}}
 .wp svg{width:30px;height:38px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.poi.sm{width:24px;height:24px;border-width:1.5px}.poi.sm svg{width:13px;height:13px}
+.search{position:absolute;top:80px;right:24px;width:min(340px,calc(100vw - 110px));z-index:6}
+.search input{width:100%;height:46px;padding:0 14px 0 42px;font:600 16px Barlow,system-ui,sans-serif;color:#fff;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z'/%3E%3C/svg%3E") no-repeat 12px center/20px;border:1px solid var(--line);border-radius:4px;outline:none}
+.search input:focus{border-color:var(--pink)}
+.search input::placeholder{color:#b9c4d8}
+.sres{margin-top:4px;background:var(--panel);border-radius:4px;overflow:hidden}
+.sres:empty{display:none}
+.sres button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:10px 14px;border-bottom:1px solid var(--line)}
+.sres button:hover,.sres button:focus-visible{background:rgba(255,95,183,.25)}
+.sres small{display:block;font-size:13px;opacity:.65}.sres p{margin:0;padding:10px 14px;opacity:.8}
+.seg{display:flex;gap:6px;margin-top:10px}.seg button{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px 0;border:1px solid var(--line);border-radius:3px;font-size:17px}
+.seg button[aria-pressed=true]{background:#fff;color:#140616}
+.toast{position:absolute;left:50%;top:136px;transform:translateX(-50%);background:var(--panel);padding:8px 14px;border-radius:4px;z-index:7;font-size:15px;max-width:90vw;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.panel#info{top:140px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 0;font-size:15px}.facts:empty{display:none}.facts dt{opacity:.65}.facts dd{margin:0;font-weight:600}
 .hide{display:none!important}
 .maplibregl-ctrl-attrib{background:rgba(8,14,28,.6)!important;color:#cfd8e6}.maplibregl-ctrl-attrib a{color:#cfe}
 .maplibregl-ctrl-attrib-button{filter:invert(1)}
 #err{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;z-index:9;background:var(--fog)}
-@media(max-width:700px){.top{height:54px;padding:0 12px;gap:8px}.hud{display:none}.clock{min-width:0;font-size:16px}.rail{top:70px;left:8px;padding:4px}.rail button{width:40px;height:40px}.actions{right:12px;bottom:40px}.actions button{font-size:17px}.status{display:none}}
+@media(max-width:700px){.search{top:64px;right:10px;width:calc(100vw - 76px)}.panel{top:auto!important;bottom:150px;right:10px}.toast{top:120px}.top{height:54px;padding:0 12px;gap:8px}.hud{display:none}.clock{min-width:0;font-size:16px}.rail{top:70px;left:8px;padding:4px}.rail button{width:40px;height:40px}.actions{right:12px;bottom:40px}.actions button{font-size:17px}.status{display:none}}
 @media(prefers-reduced-motion:reduce){.player::after{animation:none}}
 </style>
 </head>
@@ -100,7 +116,9 @@ html,body{margin:0;height:100%;background:var(--fog);color:var(--ink);font:500 1
   <button id="bDest" class="hide"><span>Route wissen</span><span class="key">X</span></button>
 </div>
 
-<div class="status" id="status">Kaart laden…</div>
+<div class="status" id="status"><span id="st1">Kaart laden…</span><span id="st2"></span></div>
+<div class="search"><input id="q" type="search" placeholder="Zoek een adres of plaats" autocomplete="off" aria-label="Zoek een adres of plaats"><div class="sres" id="sres"></div></div>
+<div class="toast" id="toast" role="status"></div>
 
 <aside class="panel" id="legend"><button class="close" aria-label="Sluiten">×</button>
   <h2 class="cond">Legenda</h2>
@@ -110,13 +128,15 @@ html,body{margin:0;height:100%;background:var(--fog);color:var(--ink);font:500 1
 <aside class="panel" id="about"><button class="close" aria-label="Sluiten">×</button>
   <h2 class="cond">Over deze kaart</h2>
   <p>Uitgezoomd zie je een platte 2D-kaart. Vanaf zoomniveau 14 kantelt de camera vanzelf naar een 3D birds-eye view met gebouwen.</p>
-  <p>Ondergrond: PDOK BRT-Achtergrondkaart (vector tiles). Gebouwhoogtes: 3DBAG (TU Delft / 3DGI), met een geschatte hoogte als die niet bereikbaar is.</p>
+  <p>Ondergrond: PDOK BRT-Achtergrondkaart. Gebouwhoogtes: 3DBAG. Zoeken en adressen: PDOK Locatieserver. Extra punten en bomen: OpenStreetMap (Overpass). Routes: OSRM via routing.openstreetmap.de. Landmarks zijn vereenvoudigde, handgemaakte 3D-modellen.</p><p>Tik op een gebouw voor adres, bouwjaar, hoogte en gebruiksdoel.</p>
   <p style="font-size:13px;opacity:.7">Rechtermuisknop of Ctrl+slepen draait de camera. Toetsen: C centreren, V 2D/3D, M marker, X route wissen, Esc sluiten.</p>
 </aside>
 <aside class="panel" id="info"><button class="close" aria-label="Sluiten">×</button>
   <h2 class="cond" id="iName"></h2>
   <p id="iCat" style="color:var(--pink)"></p>
   <p id="iDist"></p>
+  <dl id="iFacts" class="facts"></dl>
+  <div class="seg cond" id="modes"><button data-m="car" aria-pressed="true">Auto</button><button data-m="bike" aria-pressed="false">Fiets</button><button data-m="foot" aria-pressed="false">Lopen</button></div>
   <button class="btn cond" id="iRoute">Bestemming instellen</button>
 </aside>
 <div id="err"><div><h2 class="cond">Kaart kon niet laden</h2><p id="errMsg"></p></div></div>
@@ -133,7 +153,8 @@ const IC={
   sport:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.2l3 2.2-1.1 3.6h-3.8L9 7.4zM5.2 9.8l2.4 1.7-.6 3.9-2.6.8a8 8 0 0 1 .8-6.4zm13.6 0a8 8 0 0 1 .8 6.4l-2.6-.8-.6-3.9zM9.6 16.5h4.8l1.2 3a8 8 0 0 1-7.2 0z"/>',
   nature:'<path d="M12 2l6 9h-3l4 6h-6v5h-2v-5H5l4-6H6z"/>',
   plane:'<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
-  nav:'<path d="M12 2l8 19-8-4-8 4z"/>'
+  nav:'<path d="M12 2l8 19-8-4-8 4z"/>',
+  fuel:'<path d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v4a1 1 0 0 0 2 0V9l-2-2 1.4-1.4L21 8.2V18a3 3 0 0 1-6 0v-4h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5z"/>'
 };
 const svg=(p,vb='0 0 24 24')=>`<svg viewBox="${vb}" aria-hidden="true">${p}</svg>`;
 const CATS={
@@ -142,7 +163,8 @@ const CATS={
   shop:{n:'Winkelen',c:'#3d8be6'},
   transit:{n:'Vervoer',c:'#2bb3a4'},
   sport:{n:'Sport',c:'#4caf50'},
-  nature:{n:'Natuur',c:'#6c9e2e'}
+  nature:{n:'Natuur',c:'#6c9e2e'},
+  fuel:{n:'Tankstations',c:'#8e5be8'}
 };
 
 // ---------- data: plaatsnamen en POI's ----------
@@ -164,7 +186,7 @@ const POIS=[
  ['Kalverstraat','shop',4.8907,52.369],['Lijnbaan','shop',4.4733,51.9205],['Hoog Catharijne','shop',5.1124,52.0896],['De Bijenkorf','shop',4.8935,52.3734],
  ['Nationaal Park De Hoge Veluwe','nature',5.82,52.08],['Duinen van Texel','nature',4.73,53.08],['De Biesbosch','nature',4.8,51.73],['Oostvaardersplassen','nature',5.36,52.45],['Vondelpark','nature',4.8687,52.358]
 ];
-const HOME=[4.8932,52.3730]; // speler start op de Dam
+const DAM=[4.8932,52.3730];let HOME=DAM.slice(); // speler start op de Dam, tot GPS een positie geeft
 
 // ---------- stijl ----------
 const C={fog:'#1b233f',land:'#bfe5a4',farm:'#b4df98',city:'#eef3f8',water:'#5ad6ee',waterDeep:'#36c4e4',sand:'#f8eaa4',green:'#8fd27f',forest:'#62bd62',heath:'#a6d68a',bld:'#9fb6ea',bldTop:'#d4e0f8',road:'#ffffff',roadCase:'#bfcde6',rail:'#9fb0cc'};
@@ -176,8 +198,10 @@ const style={
   version:8,
   sources:{
     brt:{type:'vector',tiles:[BRT],minzoom:0,maxzoom:17,attribution:'<a href="https://www.pdok.nl">PDOK</a> BRT-A · Kadaster'},
-    bag3d:{type:'geojson',data:{type:'FeatureCollection',features:[]},attribution:'<a href="https://3dbag.nl">3DBAG</a>'},
-    route:{type:'geojson',data:{type:'FeatureCollection',features:[]}}
+    bag3d:{type:'geojson',promoteId:'fid',data:{type:'FeatureCollection',features:[]},attribution:'<a href="https://3dbag.nl">3DBAG</a>'},
+    route:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
+    trees:{type:'geojson',data:{type:'FeatureCollection',features:[]},attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
+    landmarks:{type:'geojson',data:{type:'FeatureCollection',features:[]}}
   },
   layers:[
     {id:'bg',type:'background',paint:{'background-color':C.fog}},
@@ -196,9 +220,13 @@ const style={
     {id:'gebouw-schatting',type:'fill-extrusion',source:'brt','source-layer':'gebouwvlak',minzoom:13.5,layout:{visibility:'none'},paint:{
       'fill-extrusion-color':C.bld,'fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,15,10],'fill-extrusion-opacity':.95,'fill-extrusion-vertical-gradient':true}},
     {id:'gebouw-3d',type:'fill-extrusion',source:'bag3d',minzoom:13.5,paint:{
-      'fill-extrusion-color':['interpolate',['linear'],['get','h'],3,'#8fa9ea',20,C.bld,80,'#aac0f2',200,'#b9cdf6'],
+      'fill-extrusion-color':['case',['boolean',['feature-state','sel'],false],'#ff5fb7',['interpolate',['linear'],['get','h'],3,'#8fa9ea',20,C.bld,80,'#aac0f2',200,'#b9cdf6']],
       'fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,15,['get','h']],
       'fill-extrusion-base':['get','b'],'fill-extrusion-opacity':.96,'fill-extrusion-vertical-gradient':true}},
+    {id:'bomen',type:'fill-extrusion',source:'trees',minzoom:15,paint:{'fill-extrusion-color':['get','c'],
+      'fill-extrusion-height':['interpolate',['linear'],['zoom'],15,0,16,['get','h']],'fill-extrusion-base':['interpolate',['linear'],['zoom'],15,0,16,['get','b']],'fill-extrusion-opacity':1}},
+    {id:'landmarks',type:'fill-extrusion',source:'landmarks',minzoom:12.5,paint:{'fill-extrusion-color':['get','c'],
+      'fill-extrusion-height':['interpolate',['linear'],['zoom'],12.5,0,14.5,['get','h']],'fill-extrusion-base':['interpolate',['linear'],['zoom'],12.5,0,14.5,['get','b']],'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}},
     {id:'route-glow',type:'line',source:'route',layout:{'line-cap':'round'},paint:{'line-color':'#ffffff','line-width':9,'line-opacity':.85}},
     {id:'route',type:'line',source:'route',layout:{'line-cap':'round'},paint:{'line-color':'#ff5fb7','line-width':5}}
   ],
@@ -210,8 +238,10 @@ if(!window.maplibregl){document.getElementById('err').style.display='grid';docum
 
 const map=new maplibregl.Map({container:'map',style,center:[5.3,52.15],zoom:6.8,minZoom:6,maxZoom:18.5,maxPitch:70,
   maxBounds:[[1.5,50.2],[9.2,54.2]],attributionControl:{compact:true},dragRotate:true,hash:false});
+window.kaart=map; // handig voor debuggen in de console
 const $=id=>document.getElementById(id);
-const status=t=>{$('status').innerHTML=t};
+const status=t=>{$('st1').innerHTML=t};
+let toastT=0;const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),3500);};
 
 // ---------- 2D -> 3D gedrag ----------
 let mode='auto'; // auto | 2d | 3d
@@ -247,7 +277,7 @@ const labelEls=LABELS.map(([n,lon,lat,zmin,zmax,k])=>{
   new maplibregl.Marker({element:el}).setLngLat([lon,lat]).addTo(map);return {el,zmin,zmax};
 });
 // ---------- POI's ----------
-const active=new Set(Object.keys(CATS));
+const active=new Set(Object.keys(CATS));const osmEls=new Map();
 const poiEls=POIS.map(([n,cat,lon,lat])=>{
   const el=document.createElement('div');el.className='poi';el.style.setProperty('--c',CATS[cat].c);
   el.innerHTML=svg(cat==='transit'&&/Airport|Schiphol/.test(n)?IC.plane:IC[cat]);el.title=n;el.tabIndex=0;
@@ -259,13 +289,14 @@ function updateVisibility(){
   const z=map.getZoom();
   labelEls.forEach(l=>l.el.classList.toggle('hide',z<l.zmin||z>l.zmax));
   poiEls.forEach(p=>p.el.classList.toggle('hide',z<8.5||!active.has(p.cat)));
+  osmEls.forEach(p=>p.el.classList.toggle('hide',z<14.5||!active.has(p.cat)));
 }
 map.on('zoom',updateVisibility);
 
 // speler
 const pl=document.createElement('div');pl.className='player';
 pl.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1d2433" stroke="#fff" stroke-width="1.5"/><path d="M12 5l5 13-5-3-5 3z" fill="#fff"/></svg>';
-new maplibregl.Marker({element:pl}).setLngLat(HOME).addTo(map);
+const plMarker=new maplibregl.Marker({element:pl,rotationAlignment:'map',pitchAlignment:'viewport'}).setLngLat(HOME).addTo(map);
 
 // ---------- iconenbalk ----------
 $('rail').innerHTML=`<button data-a="home" aria-pressed="true" style="--c:#fff">${svg(IC.nav)}<span class="tip">Naar jouw positie</span></button>`+
@@ -290,25 +321,50 @@ document.querySelectorAll('.close').forEach(b=>b.addEventListener('click',()=>op
 // ---------- info, marker, route ----------
 const dist=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r;const h=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));};
 const fmt=km=>km<1?Math.round(km*1000)+' m':km.toFixed(1).replace('.',',')+' km';
-let infoTarget=null,wpMarker=null,markMode=false;
+let infoTarget=null,wpMarker=null,markMode=false,routeTarget=null;
 function showInfo(name,cat,ll){
+  $('iFacts').innerHTML='';if(selId!=null&&!keepSel){map.setFeatureState({source:'bag3d',id:selId},{sel:false});selId=null;}keepSel=false;
   infoTarget=ll;$('iName').textContent=name;$('iCat').textContent=cat?CATS[cat].n:'Eigen marker';
   $('iDist').textContent=fmt(dist(HOME,ll))+' hemelsbreed vanaf jouw positie';openPanel('info');
 }
-function setRoute(ll){
-  const n=48,pts=[];for(let i=0;i<=n;i++){const t=i/n;pts.push([HOME[0]+(ll[0]-HOME[0])*t,HOME[1]+(ll[1]-HOME[1])*t]);}
-  map.getSource('route').setData({type:'Feature',geometry:{type:'LineString',coordinates:pts}});$('bDest').classList.remove('hide');
+let routeMode='car',routeSeq=0;
+const ROUTERS={car:['https://routing.openstreetmap.de/routed-car/route/v1/driving/','https://router.project-osrm.org/route/v1/driving/'],bike:['https://routing.openstreetmap.de/routed-bike/route/v1/driving/'],foot:['https://routing.openstreetmap.de/routed-foot/route/v1/driving/']};
+const dur=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' u '+(m%60)+' min';};
+async function setRoute(ll){
+  const seq=++routeSeq;$('bDest').classList.remove('hide');routeTarget=ll;
+  const straight=()=>{const n=48,pts=[];for(let i=0;i<=n;i++){const t=i/n;pts.push([HOME[0]+(ll[0]-HOME[0])*t,HOME[1]+(ll[1]-HOME[1])*t]);}return {type:'Feature',geometry:{type:'LineString',coordinates:pts}};};
+  toast('Route berekenen…');
+  for(const base of ROUTERS[routeMode]){
+    try{
+      const r=await fetch(`${base}${HOME[0].toFixed(6)},${HOME[1].toFixed(6)};${ll[0].toFixed(6)},${ll[1].toFixed(6)}?overview=full&geometries=geojson`);
+      const j=await r.json();if(seq!==routeSeq)return;
+      if(j.code!=='Ok'||!j.routes||!j.routes[0])throw new Error(j.code||'geen route');
+      const rt=j.routes[0];map.getSource('route').setData({type:'Feature',geometry:rt.geometry});
+      const txt=`Route ${({car:'met de auto',bike:'op de fiets',foot:'te voet'})[routeMode]}: ${fmt(rt.distance/1000)}, ongeveer ${dur(rt.duration)}`;
+      toast(txt);if($('info').classList.contains('open'))$('iDist').textContent=txt;
+      fitRoute(rt.geometry.coordinates);return;
+    }catch(e){console.warn('routing',e);}
+  }
+  if(seq!==routeSeq)return;
+  map.getSource('route').setData(straight());toast('Geen route gevonden, ik toon een rechte lijn');
 }
-function clearRoute(){map.getSource('route').setData({type:'FeatureCollection',features:[]});$('bDest').classList.add('hide');if(wpMarker){wpMarker.remove();wpMarker=null;}}
-$('iRoute').addEventListener('click',()=>{if(infoTarget){setRoute(infoTarget);openPanel('');}});
-function placeWaypoint(ll){
+function fitRoute(cs){
+  const b=new maplibregl.LngLatBounds(cs[0],cs[0]);cs.forEach(c=>b.extend(c));
+  const cam=map.cameraForBounds(b,{padding:{top:120,bottom:120,left:90,right:90}});if(!cam)return;
+  const z=Math.min(cam.zoom,16.5);flying=true;map.easeTo({center:cam.center,zoom:z,pitch:targetPitch(z),duration:1200});
+}
+function clearRoute(){routeSeq++;routeTarget=null;map.getSource('route').setData({type:'FeatureCollection',features:[]});$('bDest').classList.add('hide');if(wpMarker){wpMarker.remove();wpMarker=null;}}
+$('iRoute').addEventListener('click',()=>{if(infoTarget){setRoute(infoTarget);}});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;routeMode=b.dataset.m;
+  $('modes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(routeTarget)setRoute(routeTarget);});
+function placeWaypoint(ll,name,route=true){
   if(wpMarker)wpMarker.remove();
   const el=document.createElement('div');el.className='wp';
   el.innerHTML='<svg viewBox="0 0 24 30"><path d="M12 0a10 10 0 0 1 10 10c0 7-10 20-10 20S2 17 2 10A10 10 0 0 1 12 0z" fill="#ff5fb7" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="10" r="3.6" fill="#fff"/></svg>';
   wpMarker=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(ll).addTo(map);
-  setRoute(ll);showInfo('Marker','',ll);
+  showInfo(name||'Marker','',ll);if(route)setRoute(ll);
 }
-map.on('click',e=>{if(markMode){placeWaypoint([e.lngLat.lng,e.lngLat.lat]);toggleMark(false);}});
+map.on('click',e=>{if(markMode){placeWaypoint([e.lngLat.lng,e.lngLat.lat]);toggleMark(false);return;}pickBuilding(e);});
 function toggleMark(v){markMode=v??!markMode;$('bMark').classList.toggle('on',markMode);map.getCanvas().style.cursor=markMode?'crosshair':'';}
 function recenter(){const z=Math.max(map.getZoom(),15.5);flying=true;map.flyTo({center:HOME,zoom:z,pitch:targetPitch(z),bearing:mode==='2d'?0:-25,duration:2200});}
 $('bRecenter').addEventListener('click',recenter);
@@ -340,6 +396,7 @@ function wgs2rd(lon,lat){
 const WFS='https://data.3dbag.nl/api/BAG3D/wfs';
 const params=new URLSearchParams(location.search);
 const bagLayer=params.get('bag')||'BAG3D:lod13';
+let fidSeq=0;const pickStr=(P,re)=>{for(const k in P)if(re.test(k)&&P[k]!=null&&P[k]!=='')return String(P[k]);return '';};
 const feats=new Map(),done=new Set();let bagState='idle',bagTimer=0,pending=0;
 const num=v=>v==null||v===''?NaN:+v;
 function heightOf(p){
@@ -373,7 +430,7 @@ async function loadBag(){
     const u=`${WFS}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=${encodeURIComponent(bagLayer)}&OUTPUTFORMAT=application/json&SRSNAME=EPSG:28992&BBOX=${x},${y},${x+S},${y+S},EPSG:28992&COUNT=4000`;
     fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(j=>{
       for(const f of j.features||[]){const g=convGeom(f.geometry);if(!g)continue;const id=f.id||JSON.stringify(g.coordinates[0][0]);
-        feats.set(id,{type:'Feature',geometry:g,properties:{h:heightOf(f.properties||{}),b:0}});}
+        const P=f.properties||{};feats.set(id,{type:'Feature',geometry:g,properties:{fid:++fidSeq,h:heightOf(P),b:0,pid:pickStr(P,/^identificatie$|pand.*id/i),bj:pickStr(P,/bouwjaar/i),lagen:pickStr(P,/bouwlagen|verdiepingen/i)}});}
       if(feats.size>60000){const ks=[...feats.keys()].slice(0,feats.size-60000);ks.forEach(k=>feats.delete(k));}
       bagState='ok';map.getSource('bag3d').setData({type:'FeatureCollection',features:[...feats.values()]});
       map.setLayoutProperty('gebouw-schatting','visibility','none');
@@ -391,7 +448,188 @@ function bagStatus(){
 }
 map.on('moveend',()=>{bagStatus();clearTimeout(bagTimer);bagTimer=setTimeout(loadBag,350);});
 
-map.on('load',()=>{updateVisibility();hud();bagStatus();});
+
+// ---------- gebouwen aanklikken ----------
+let selId=null,keepSel=false,bSeq=0;
+const LSR='https://api.pdok.nl/bzk/locatieserver/search/v3_1/';
+function facts(rows){const dl=$('iFacts');dl.innerHTML='';rows.filter(r=>r[1]).forEach(([k,v])=>{const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd);});}
+async function pickBuilding(e){
+  const fs=map.queryRenderedFeatures(e.point,{layers:['landmarks','gebouw-3d','gebouw-schatting'].filter(l=>map.getLayer(l))});
+  if(!fs.length)return;
+  const f=fs[0],ll=[e.lngLat.lng,e.lngLat.lat],P=f.properties||{},seq=++bSeq;
+  if(selId!=null)map.setFeatureState({source:'bag3d',id:selId},{sel:false});selId=null;
+  if(f.layer.id==='gebouw-3d'&&f.id!=null){selId=f.id;map.setFeatureState({source:'bag3d',id:selId},{sel:true});}
+  keepSel=true;showInfo(f.layer.id==='landmarks'?'Landmark':'Gebouw','',ll);
+  $('iCat').textContent=f.layer.id==='gebouw-3d'?'3DBAG-pand':f.layer.id==='landmarks'?'3D-landmark':'Gebouw (hoogte geschat)';
+  const base=[['Hoogte',P.h?Math.round(+P.h)+' m':''],['Bouwjaar',P.bj||''],['Bouwlagen',P.lagen||''],['Pand-ID',P.pid||'']];
+  facts(base.concat([['Adres','laden…']]));
+  try{
+    const r=await fetch(`${LSR}reverse?lat=${ll[1].toFixed(6)}&lon=${ll[0].toFixed(6)}&type=adres&rows=1&distance=40`);
+    const j=await r.json();const d=j.response&&j.response.docs&&j.response.docs[0];if(seq!==bSeq)return;
+    if(!d){facts(base.concat([['Adres','geen adres gevonden']]));return;}
+    $('iName').textContent=d.weergavenaam||'Gebouw';
+    let extra=[];
+    try{const r2=await fetch(`${LSR}lookup?id=${encodeURIComponent(d.id)}&fl=*`);const j2=await r2.json();const L=j2.response&&j2.response.docs&&j2.response.docs[0]||{};
+      const g=Object.keys(L).find(k=>/gebruiksdoel/i.test(k));const opp=Object.keys(L).find(k=>/oppervlakte/i.test(k));
+      const bj=Object.keys(L).find(k=>/bouwjaar/i.test(k));
+      extra=[['Gebruiksdoel',g?[].concat(L[g]).join(', '):''],['Oppervlakte',opp?L[opp]+' m²':''],['Bouwjaar (BAG)',!P.bj&&bj?String(L[bj]):''],['Buurt',L.buurtnaam||''],['Gemeente',L.gemeentenaam||'']];
+    }catch(err){console.warn('lookup',err);}
+    if(seq!==bSeq)return;facts(base.concat(extra));
+  }catch(err){console.warn('reverse',err);if(seq===bSeq)facts(base.concat([['Adres','niet bereikbaar']]));}
+}
+for(const l of ['gebouw-3d','gebouw-schatting','landmarks']){map.on('mouseenter',l,()=>{if(!markMode)map.getCanvas().style.cursor='pointer';});map.on('mouseleave',l,()=>{if(!markMode)map.getCanvas().style.cursor='';});}
+
+// ---------- 1. zoeken via PDOK Locatieserver ----------
+const LS='https://api.pdok.nl/bzk/locatieserver/search/v3_1/free';
+const ZOOM_BY_TYPE={provincie:8.5,gemeente:11.5,woonplaats:12.5,wijk:14,buurt:15,postcode:16.5,weg:16.5,adres:17.5,perceel:17.5,hectometerpaal:16};
+let sT=0,sCtl=null,sDocs=[];
+const sIn=$('q'),sRes=$('sres');
+sIn.addEventListener('input',()=>{clearTimeout(sT);sT=setTimeout(doSearch,250);});
+sIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&sDocs[0])pick(sDocs[0]);if(e.key==='Escape'){sIn.value='';sRes.innerHTML='';sIn.blur();}});
+async function doSearch(){
+  const q=sIn.value.trim();if(q.length<2){sRes.innerHTML='';sDocs=[];return;}
+  if(sCtl)sCtl.abort();sCtl=new AbortController();
+  try{
+    const r=await fetch(`${LS}?rows=7&fl=weergavenaam,type,centroide_ll&q=${encodeURIComponent(q)}`,{signal:sCtl.signal});
+    const j=await r.json();
+    sDocs=(j.response&&j.response.docs||[]).map(d=>{const m=/POINT\(([-\d.]+) ([-\d.]+)\)/.exec(d.centroide_ll||'');return m?{n:d.weergavenaam,t:d.type,ll:[+m[1],+m[2]]}:null;}).filter(Boolean);
+    sRes.innerHTML='';
+    if(!sDocs.length){const p=document.createElement('p');p.textContent='Geen resultaten';sRes.append(p);return;}
+    sDocs.forEach(d=>{const b=document.createElement('button');b.textContent=d.n;const sm=document.createElement('small');sm.textContent=d.t;b.append(sm);b.addEventListener('click',()=>pick(d));sRes.append(b);});
+  }catch(e){if(e.name!=='AbortError'){sRes.innerHTML='<p>Zoeken lukt nu niet</p>';console.warn('zoeken',e);}}
+}
+function pick(d){
+  sRes.innerHTML='';sDocs=[];sIn.value=d.n;sIn.blur();
+  const z=ZOOM_BY_TYPE[d.t]||14;flying=true;
+  map.flyTo({center:d.ll,zoom:z,pitch:targetPitch(z),duration:2400});
+  if(['adres','weg','postcode','perceel'].includes(d.t)){placeWaypoint(d.ll,d.n,false);}
+}
+
+// ---------- 2. echte GPS-positie ----------
+let gpsOk=false;
+if('geolocation' in navigator){
+  navigator.geolocation.watchPosition(pos=>{
+    const ll=[pos.coords.longitude,pos.coords.latitude];
+    if(ll[0]<3.2||ll[0]>7.3||ll[1]<50.7||ll[1]>53.6){if(!gpsOk)toast('Je bent buiten Nederland, je start op de Dam');return;}
+    HOME=ll;plMarker.setLngLat(ll);
+    const h=pos.coords.heading;if(h!=null&&isFinite(h))plMarker.setRotation(h);
+    if(!gpsOk){gpsOk=true;toast('GPS-positie gevonden');recenter();}
+  },err=>{console.warn('gps',err);if(!gpsOk)toast(err.code===1?'Geen toegang tot je locatie, je start op de Dam':'Locatie niet beschikbaar, je start op de Dam');},
+  {enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+}
+
+// ---------- 3 + 5. OpenStreetMap: POI's en bomen via Overpass ----------
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+const OSM_RULES=[
+  [t=>/^(restaurant|cafe|fast_food|bar|pub|ice_cream|food_court)$/.test(t.amenity),'food'],
+  [t=>t.amenity==='fuel'||t.amenity==='charging_station'&&t.name,'fuel'],
+  [t=>t.railway==='station'||t.public_transport==='station'||t.amenity==='bus_station'||t.amenity==='ferry_terminal','transit'],
+  [t=>!!t.shop,'shop'],
+  [t=>/^(museum|attraction|viewpoint|gallery|zoo|theme_park)$/.test(t.tourism)||t.historic==='monument'||t.historic==='castle'||t.man_made==='windmill','sight'],
+  [t=>/^(stadium|sports_centre|swimming_pool|ice_rink)$/.test(t.leisure),'sport'],
+  [t=>/^(park|nature_reserve|garden)$/.test(t.leisure),'nature']
+];
+const osmDone=new Set();let osmBusy=false,osmTimer=0;
+const treeFeats=[];const treeIds=new Set();
+function osmQuery(s,w,n,e,trees){
+  const bb=`(${s.toFixed(5)},${w.toFixed(5)},${n.toFixed(5)},${e.toFixed(5)})`;
+  return `[out:json][timeout:25];(`+
+    `nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub|ice_cream|fuel|bus_station|ferry_terminal)$"]["name"]${bb};`+
+    `nwr["amenity"="fuel"]${bb};nwr["railway"="station"]${bb};`+
+    `nwr["shop"~"^(supermarket|mall|department_store|clothes|bakery|convenience|books|electronics|shoes|bicycle)$"]["name"]${bb};`+
+    `nwr["tourism"~"^(museum|attraction|viewpoint|gallery|zoo|theme_park)$"]["name"]${bb};nwr["man_made"="windmill"]${bb};`+
+    `nwr["leisure"~"^(stadium|sports_centre|swimming_pool|park|nature_reserve)$"]["name"]${bb};`+
+    `)->.p;.p out center tags 600;`+
+    (trees?`node["natural"="tree"]${bb};out skel 4000;`:'');
+}
+async function loadOsm(){
+  const z=map.getZoom();if(z<14.5||osmBusy)return;
+  const c=map.getCenter(),G=0.01; // vakken van ~1 km
+  const gx=Math.floor(c.lng/G),gy=Math.floor(c.lat/G*1.6);
+  const cells=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const k=(gx+dx)+'_'+(gy+dy);if(!osmDone.has(k))cells.push([k,gx+dx,gy+dy]);}
+  if(!cells.length)return;
+  const xs=cells.map(c=>c[1]),ys=cells.map(c=>c[2]);
+  const w=Math.min(...xs)*G,e=(Math.max(...xs)+1)*G,s=Math.min(...ys)*G/1.6,n=(Math.max(...ys)+1)*G/1.6;
+  osmBusy=true;$('st2').textContent=' · OSM laden…';
+  let ok=false;
+  for(const url of OVERPASS){
+    try{
+      const r=await fetch(url,{method:'POST',body:'data='+encodeURIComponent(osmQuery(s,w,n,e,true)),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const j=await r.json();addOsm(j.elements||[]);cells.forEach(c=>osmDone.add(c[0]));ok=true;break;
+    }catch(err){console.warn('overpass',url,err);}
+  }
+  osmBusy=false;$('st2').textContent=ok?` · ${osmEls.size} OSM-punten, ${treeFeats.length/2|0} bomen`:' · OpenStreetMap niet bereikbaar';
+  if(!ok)setTimeout(()=>{},0);
+}
+function addOsm(els){
+  let newTrees=false;
+  for(const el of els){
+    if(el.type==='node'&&!el.tags){ // boom
+      if(treeIds.has(el.id))continue;treeIds.add(el.id);addTree(el.lon,el.lat,el.id);newTrees=true;continue;
+    }
+    const t=el.tags||{};if(t.natural==='tree'){if(!treeIds.has(el.id)){treeIds.add(el.id);addTree(el.lon,el.lat,el.id);newTrees=true;}continue;}
+    const key=el.type+el.id;if(osmEls.has(key))continue;
+    const lon=el.lon??el.center?.lon,lat=el.lat??el.center?.lat;if(lon==null)continue;
+    let cat=null;for(const [f,c] of OSM_RULES){if(f(t)){cat=c;break;}}if(!cat)continue;
+    const name=t.name||(cat==='fuel'?(t.brand||'Tankstation'):cat==='sight'&&t.man_made==='windmill'?'Molen':null);if(!name)continue;
+    const dom=document.createElement('div');dom.className='poi sm';dom.style.setProperty('--c',CATS[cat].c);dom.innerHTML=svg(IC[cat]);dom.title=name;dom.tabIndex=0;
+    const open=ev=>{ev.stopPropagation();showInfo(name,cat,[lon,lat]);};
+    dom.addEventListener('click',open);dom.addEventListener('keydown',ev=>{if(ev.key==='Enter')open(ev);});
+    const mk=new maplibregl.Marker({element:dom}).setLngLat([lon,lat]).addTo(map);
+    osmEls.set(key,{el:dom,cat,mk,ll:[lon,lat]});
+  }
+  // beperk het aantal DOM-markers: verwijder de verste
+  if(osmEls.size>700){const c=map.getCenter();[...osmEls.entries()].sort((a,b)=>dist([c.lng,c.lat],b[1].ll)-dist([c.lng,c.lat],a[1].ll)).slice(0,osmEls.size-700).forEach(([k,v])=>{v.mk.remove();osmEls.delete(k);});}
+  if(newTrees)map.getSource('trees').setData({type:'FeatureCollection',features:treeFeats});
+  updateVisibility();
+}
+// ---------- vormen in meters rond een punt ----------
+const mPerDeg=lat=>[111320*Math.cos(lat*Math.PI/180),110540];
+function poly(lon,lat,pts,rot){
+  const [kx,ky]=mPerDeg(lat),a=(rot||0)*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+  const ring=pts.map(([x,y])=>[lon+(x*ca+y*sa)/kx,lat+(-x*sa+y*ca)/ky]);ring.push(ring[0]);return ring;
+}
+const ngon=(r,n=8,dx=0,dy=0)=>Array.from({length:n},(_,i)=>[dx+r*Math.cos(2*Math.PI*i/n),dy+r*Math.sin(2*Math.PI*i/n)]);
+const rect=(w,d,dx=0,dy=0)=>[[dx-w/2,dy-d/2],[dx+w/2,dy-d/2],[dx+w/2,dy+d/2],[dx-w/2,dy+d/2]];
+const part=(lon,lat,pts,b,h,c,rot)=>({type:'Feature',geometry:{type:'Polygon',coordinates:[poly(lon,lat,pts,rot)]},properties:{b,h,c}});
+function addTree(lon,lat,id){
+  const v=(id%7)/7,H=7+v*6,R=2.2+v*1.6,green=['#4fae4f','#5dbb57','#469f4a','#6cc35f'][id%4];
+  treeFeats.push(part(lon,lat,ngon(.35,6),0,H*.4,'#8a6a4f'));
+  treeFeats.push(part(lon,lat,ngon(R,8),H*.35,H,green));
+}
+// ---------- 7. landmarks in 3D (vereenvoudigd, handgemaakt) ----------
+function windmill(lon,lat,face,out){
+  const W='#f4f6fb',B='#6d6a78',R='#7a5848';
+  out.push(part(lon,lat,ngon(4.5),0,6,R,face),part(lon,lat,ngon(3.6),6,12,B,face),part(lon,lat,ngon(2.6),12,15.5,R,face));
+  // wieken als kruis aan de voorkant
+  out.push(part(lon,lat,rect(1.2,.6,0,3.4),2,28,W,face),part(lon,lat,rect(26,.6,0,3.4),14.4,15.6,W,face),part(lon,lat,rect(1.4,1.4,0,3),14,16,B,face));
+}
+function buildLandmarks(){
+  const f=[];const W='#eef2fa',P='#d6e1f7';
+  // Domtoren, Utrecht
+  {const [x,y]=[5.12133,52.09079];f.push(part(x,y,rect(17,17),0,50,W),part(x,y,rect(14,14),50,70,P),part(x,y,ngon(7.5),70,95,W,22.5),part(x,y,ngon(5),95,104,P,22.5),part(x,y,ngon(2),104,112,W,22.5));}
+  // Euromast, Rotterdam
+  {const [x,y]=[4.46681,51.90535];f.push(part(x,y,ngon(4.6,12),0,92,W),part(x,y,ngon(14,16),92,100,P),part(x,y,ngon(4.6,12),100,104,W),part(x,y,ngon(1.6,10),104,185,W),part(x,y,ngon(4,10),150,156,P));}
+  // Erasmusbrug, Rotterdam (benadering: dek + schuine pyloon)
+  {const a=[4.48215,51.91080],b=[4.48625,51.90420],L=[a[0]-b[0],a[1]-b[1]];
+   const [kx,ky]=mPerDeg(51.907),len=Math.hypot(L[0]*kx,L[1]*ky),rot=Math.atan2(L[0]*kx,L[1]*ky)*180/Math.PI,mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+   f.push(part(mid[0],mid[1],rect(33,len),11,13.5,W,-rot));
+   const py=[b[0]+(a[0]-b[0])*.36,b[1]+(a[1]-b[1])*.36];
+   for(let i=0;i<14;i++){const h0=i*10,lean=(i<7?i:14-i)*1.2;f.push(part(py[0],py[1],[[-8,-2+lean],[8,-2+lean],[3,2+lean],[-3,2+lean]],13+h0,13+h0+10,i%2?W:P,-rot));}
+   // tuien (kabels) als dunne lamellen
+   for(let i=1;i<=10;i++){const d=i*14;f.push(part(py[0],py[1],rect(.5,.5,0,d),13,13+139*(1-i/11),'#ffffff',-rot),part(py[0],py[1],rect(.5,.5,0,-d*.5),13,13+139*(1-i/11)*.9,'#ffffff',-rot));}}
+  // Kinderdijk: rij molens
+  {const s=[4.63480,51.88480],e=[4.64300,51.88130];for(let i=0;i<8;i++){const t=i/7;windmill(s[0]+(e[0]-s[0])*t,s[1]+(e[1]-s[1])*t+(i%2?0.0004:-0.0004),i%2?225:45,f);}}
+  // Zaanse Schans
+  {for(let i=0;i<5;i++)windmill(4.82190,52.47210+i*0.0011,270,f);}
+  // Westertoren, Amsterdam
+  {const [x,y]=[4.88385,52.37460];f.push(part(x,y,rect(11,11),0,42,W),part(x,y,rect(9,9),42,58,P),part(x,y,ngon(4.5),58,72,W,22.5),part(x,y,ngon(2.6),72,80,'#3b6fd8',22.5),part(x,y,ngon(.8),80,85,W));}
+  map.getSource('landmarks').setData({type:'FeatureCollection',features:f});
+}
+map.on('moveend',()=>{clearTimeout(osmTimer);osmTimer=setTimeout(loadOsm,700);});
+
+map.on('load',()=>{updateVisibility();hud();bagStatus();buildLandmarks();});
 let tileErr=0,tileOk=0;
 map.on('error',e=>{const m=e&&e.error&&e.error.message||'onbekend';console.warn('kaartfout',m);
   if(e.sourceId==='brt'||/fetch|tile|network|CORS/i.test(m)){tileErr++;if(!tileOk&&tileErr>=3)status('<b style="color:#ff8fa3">Kaartdata van PDOK laadt niet</b> ('+m.replace(/[<>&]/g,'')+'). Open de kaart via de https-link in plaats van als bestand.');}});
