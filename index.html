@@ -655,11 +655,12 @@ function setupOsmLayer(){
 function applyCatFilter(){if(map.getLayer('osm-poi'))map.setFilter('osm-poi',['in',['get','cat'],['literal',[...active]]]);}
 // ---------- dakvormen: schuine daken benaderd met trapsgewijze lagen ----------
 function roofParts(g,P,base){
-  const typ=pickStr(P,/dak_?type/i);if(!/slanted|schuin/i.test(typ))return null;
+  // 3DBAG: b3_dak_type ('slanted' = schuin dak), b3_h_min / b3_h_max = laagste / hoogste punt van het dak (NAP), b3_h_maaiveld = maaiveld
+  const typ=pickStr(P,/dak_?type/i);if(typ&&!/slanted|schuin/i.test(typ))return null;
   const keys=Object.keys(P),pk=re=>{for(const k of keys)if(re.test(k)){const v=+P[k];if(isFinite(v))return v;}return NaN;};
-  const gr=pk(/h_maaiveld/),lo=pk(/h_dak_min$/),hi=pk(/h_dak_max$/);
+  const gr=pk(/h_maaiveld/),lo=pk(/^b3_h_(dak_)?min$/),hi=pk(/^b3_h_(dak_)?max$/);
   if(![gr,lo,hi].every(isFinite))return null;
-  const eaves=lo-gr,ridge=hi-gr;if(eaves<2||ridge-eaves<1.2||ridge-eaves>18)return null;
+  const eaves=lo-gr,ridge=hi-gr;if(eaves<2||ridge-eaves<1.2||ridge-eaves>(typ?18:8))return null;
   const ring=g.type==='Polygon'?g.coordinates[0]:g.type==='MultiPolygon'?g.coordinates[0][0]:null;if(!ring||ring.length<4||ring.length>60)return null;
   const lat=ring[0][1],[kx,ky]=mPerDeg(lat);
   let cx=0,cy=0;ring.slice(0,-1).forEach(c=>{cx+=c[0];cy+=c[1];});cx/=ring.length-1;cy/=ring.length-1;
