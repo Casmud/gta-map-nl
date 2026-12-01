@@ -17,7 +17,8 @@ Geen merknamen, logo's of assets van bestaande games; alleen de stijl is nageboo
 ## Functies
 - Zoekbalk (PDOK Locatieserver): vlieg naar een plaats of adres.
 - Echte GPS-positie (terugval: de Dam).
-- Extra POI's en 3D-bomen uit OpenStreetMap (Overpass API), vanaf zoom ~14,5.
+- Extra POI's (12 categorieën: eten, winkels, kleding/kappers, geld, auto, OV, sport, uitgaan, hotels, zorg/politie, natuur, bezienswaardigheden) en 3D-bomen uit OpenStreetMap (Overpass API), vanaf zoom ~14,5.
+- Vanaf zoom 17 echte wegvlakken uit PDOK BGT: rijbanen, fietspaden, stoepen, parkeervakken, bermen.
 - Route over echte wegen (OSRM via routing.openstreetmap.de): auto, fiets of lopen.
 - Klik op een 3D-gebouw: highlight plus adres, bouwjaar, hoogte, gebruiksdoel.
 - Vereenvoudigde 3D-landmarks: Domtoren, Euromast, Erasmusbrug, Westertoren, molens van Kinderdijk en Zaanse Schans.

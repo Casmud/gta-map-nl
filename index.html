@@ -31,14 +31,14 @@ html,body{margin:0;height:100%;background:var(--fog);color:var(--ink);font:500 1
 .hud{text-align:right;font-size:18px;min-width:150px;line-height:1.15}
 .hud small{display:block;font-size:13px;opacity:.75}
 /* iconenbalk links */
-.rail{position:absolute;left:18px;top:96px;display:flex;flex-direction:column;gap:4px;padding:8px;background:var(--panel);border-radius:4px;z-index:4}
+.rail{position:absolute;left:18px;top:96px;display:flex;flex-direction:column;gap:2px;padding:8px;max-height:calc(100% - 150px);overflow-y:auto;scrollbar-width:none;background:var(--panel);border-radius:4px;z-index:4}
 .rail button{all:unset;cursor:pointer;width:48px;height:48px;display:grid;place-items:center;border-radius:3px;position:relative}
 .rail button svg{width:26px;height:26px;fill:#fff}
 .rail button[aria-pressed=false]{opacity:.35}
 .rail button:hover,.rail button:focus-visible{background:rgba(255,255,255,.12)}
 .rail button::before{content:"";position:absolute;left:-8px;top:8px;bottom:8px;width:3px;background:var(--c,#fff);border-radius:2px}
 .rail button[aria-pressed=false]::before{display:none}
-.rail .tip{position:absolute;left:58px;white-space:nowrap;background:var(--panel);padding:4px 8px;font-size:14px;border-radius:3px;display:none}
+.rail .tip{position:fixed;margin-left:58px;white-space:nowrap;background:var(--panel);padding:4px 8px;font-size:14px;border-radius:3px;display:none}
 .rail button:hover .tip{display:block}
 /* knoppen rechtsonder */
 .actions{position:absolute;right:28px;bottom:44px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;z-index:4}
@@ -154,17 +154,27 @@ const IC={
   nature:'<path d="M12 2l6 9h-3l4 6h-6v5h-2v-5H5l4-6H6z"/>',
   plane:'<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
   nav:'<path d="M12 2l8 19-8-4-8 4z"/>',
-  fuel:'<path d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v4a1 1 0 0 0 2 0V9l-2-2 1.4-1.4L21 8.2V18a3 3 0 0 1-6 0v-4h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5z"/>'
+  car:'<path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11a2 2 0 0 1 2 2v5h-2v2h-3v-2H8v2H5v-2H3v-5a2 2 0 0 1 2-2zm2.2 0h9.6l-1-3H8.2zM6.5 13a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>',
+  style:'<path d="M8 3l4 2.2L16 3l5.5 4-3 4.2-2-1.2V21H7.5V10l-2 1.2-3-4.2z"/>',
+  money:'<path d="M11 2h2v2.1c2 .3 3.5 1.6 3.7 3.4h-2.2c-.2-1-1.1-1.6-2.5-1.6-1.5 0-2.4.6-2.4 1.6 0 .9.7 1.3 2.6 1.8 2.8.7 4.8 1.6 4.8 4.1 0 1.9-1.5 3.3-4 3.6V20h-2v-2.1c-2.3-.3-4-1.7-4.1-3.8h2.2c.2 1.2 1.3 1.9 2.9 1.9 1.6 0 2.6-.7 2.6-1.7 0-1-.8-1.5-2.9-2-2.6-.6-4.4-1.5-4.4-3.9 0-1.8 1.4-3.1 3.7-3.4z"/>',
+  fun:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zm9 2l-1 2.6-2.8.2 2.1 1.8-.7 2.7 2.4-1.5 2.4 1.5-.7-2.7 2.1-1.8-2.8-.2z"/>',
+  hotel:'<path d="M2 5h2.5v8H11V8h7.5A3.5 3.5 0 0 1 22 11.5V20h-2.5v-3h-15v3H2zm5.5 3a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z"/>',
+  health:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>'
 };
-const svg=(p,vb='0 0 24 24')=>`<svg viewBox="${vb}" aria-hidden="true">${p}</svg>`;
+const svg=(p,vb='0 0 24 24')=>`<svg viewBox="${vb}" fill-rule="evenodd" aria-hidden="true">${p}</svg>`;
 const CATS={
-  sight:{n:'Bezienswaardigheden',c:'#f39a1e'},
-  food:{n:'Eten en drinken',c:'#e6483d'},
-  shop:{n:'Winkelen',c:'#3d8be6'},
-  transit:{n:'Vervoer',c:'#2bb3a4'},
-  sport:{n:'Sport',c:'#4caf50'},
-  nature:{n:'Natuur',c:'#6c9e2e'},
-  fuel:{n:'Tankstations',c:'#8e5be8'}
+  sight:{n:'Bezienswaardigheden en uitzichtpunten',c:'#f39a1e'},
+  food:{n:'Eten, cafés en bars',c:'#e6483d'},
+  shop:{n:'Winkels en supermarkten',c:'#3d8be6'},
+  style:{n:'Kleding en kappers',c:'#e255a8'},
+  money:{n:'Geldautomaten en banken',c:'#27a85f'},
+  car:{n:'Auto: tanken, laden, parkeren, garages',c:'#8e5be8'},
+  transit:{n:'Openbaar vervoer en fietsverhuur',c:'#2bb3a4'},
+  sport:{n:'Sport en sportscholen',c:'#4caf50'},
+  fun:{n:'Uitgaan: bioscoop, theater, clubs',c:'#d9b21c'},
+  hotel:{n:'Hotels',c:'#5b7fd6'},
+  health:{n:'Zorg en politie',c:'#d93a4a'},
+  nature:{n:'Parken en natuur',c:'#6c9e2e'}
 };
 
 // ---------- data: plaatsnamen en POI's ----------
@@ -191,6 +201,11 @@ const DAM=[4.8932,52.3730];let HOME=DAM.slice(); // speler start op de Dam, tot 
 // ---------- stijl ----------
 const C={fog:'#1b233f',land:'#bfe5a4',farm:'#b4df98',city:'#eef3f8',water:'#5ad6ee',waterDeep:'#36c4e4',sand:'#f8eaa4',green:'#8fd27f',forest:'#62bd62',heath:'#a6d68a',bld:'#9fb6ea',bldTop:'#d4e0f8',road:'#ffffff',roadCase:'#bfcde6',rail:'#9fb0cc'};
 const BRT='https://api.pdok.nl/kadaster/brt-achtergrondkaart/ogc/v1/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt';
+const BGT='https://api.pdok.nl/kadaster/bgt/ogc/v1/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt';
+const fv=['get','fysiek_voorkomen'],fn=['get','functie'];
+const ground=['>=',['to-number',['get','relatieve_hoogteligging'],0],0];
+const bgtFade=['interpolate',['linear'],['zoom'],17,0,17.3,1];
+const brtFadeOut=(v)=>['interpolate',['linear'],['zoom'],17,v,17.3,0];
 const vt=['get','vistext'];
 const roadW=(big,mid,small)=>['interpolate',['exponential',1.6],['zoom'],8,['match',vt,['E-weg','autosnelweg','autosnelweg op brug'],big*.25,['hoofdweg','regionale weg','hoofdweg op brug','regionale weg op brug'],mid*.2,small*.05],13,['match',vt,['E-weg','autosnelweg','autosnelweg op brug'],big,['hoofdweg','regionale weg','hoofdweg op brug','regionale weg op brug'],mid,small*.5],17,['match',vt,['E-weg','autosnelweg','autosnelweg op brug'],big*4,['hoofdweg','regionale weg','hoofdweg op brug','regionale weg op brug'],mid*4,small*3]];
 const notTunnel=['!',['in','tunnel',['to-string',vt]]];
@@ -201,7 +216,10 @@ const style={
     bag3d:{type:'geojson',promoteId:'fid',data:{type:'FeatureCollection',features:[]},attribution:'<a href="https://3dbag.nl">3DBAG</a>'},
     route:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
     trees:{type:'geojson',data:{type:'FeatureCollection',features:[]},attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
-    landmarks:{type:'geojson',data:{type:'FeatureCollection',features:[]}}
+    landmarks:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
+    osmpoi:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
+    // BGT heeft alleen tegels op niveau 17, dus de gedetailleerde wegen verschijnen vanaf kaartzoom 17
+    bgt:{type:'vector',tiles:[BGT],minzoom:17,maxzoom:17,attribution:'PDOK BGT'}
   },
   layers:[
     {id:'bg',type:'background',paint:{'background-color':C.fog}},
@@ -216,6 +234,18 @@ const style={
     {id:'rail',type:'line',source:'brt','source-layer':'spoorbaandeellijn',filter:notTunnel,minzoom:9,paint:{'line-color':C.rail,'line-width':['interpolate',['linear'],['zoom'],9,.6,16,2.5],'line-dasharray':[3,2]}},
     {id:'weg-case',type:'line',source:'brt','source-layer':'wegdeellijn',filter:['all',notTunnel,['!=',vt,'fietspad']],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.roadCase,'line-width':roadW(4.2,3.2,2.2),'line-opacity':['interpolate',['linear'],['zoom'],8,.0,10,.9]}},
     {id:'weg',type:'line',source:'brt','source-layer':'wegdeellijn',filter:['all',notTunnel,['!=',vt,'fietspad']],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.road,'line-width':roadW(3,2.2,1.4)}},
+    {id:'bgt-onbegroeid',type:'fill',source:'bgt','source-layer':'onbegroeidterreindeel',minzoom:17,filter:ground,paint:{'fill-opacity':bgtFade,'fill-color':['match',fv,['zand','duin'],C.sand,['erf'],'#f4f7fb',['gesloten verharding','open verharding','half verhard'],'#e7ecf4',['onverhard'],'#ece6d2',C.city]}},
+    {id:'bgt-begroeid',type:'fill',source:'bgt','source-layer':'begroeidterreindeel',minzoom:17,filter:ground,paint:{'fill-opacity':bgtFade,'fill-color':['match',fv,['loofbos','gemengd bos','naaldbos','boomteelt','houtwal'],C.forest,['zand','duin','kwelder'],C.sand,['heide'],C.heath,['moeras','rietland'],'#9fcf8a',['bouwland','fruitteelt','grasland agrarisch'],C.farm,C.green]}},
+    {id:'bgt-water',type:'fill',source:'bgt','source-layer':'waterdeel',minzoom:17,filter:ground,paint:{'fill-opacity':bgtFade,'fill-color':C.water}},
+    {id:'bgt-water2',type:'fill',source:'bgt','source-layer':'ondersteunendwaterdeel',minzoom:17,filter:ground,paint:{'fill-opacity':bgtFade,'fill-color':['match',['get','type'],'oever, slootkant',C.green,C.water]}},
+    {id:'bgt-berm',type:'fill',source:'bgt','source-layer':'ondersteunendwegdeel',minzoom:17,filter:ground,paint:{'fill-opacity':bgtFade,'fill-color':['case',['==',fv,'groenvoorziening'],C.green,['==',fn,'verkeerseiland'],'#dbe3ef','#e9eef6']}},
+    {id:'bgt-weg-rand',type:'line',source:'bgt','source-layer':'wegdeel',minzoom:17,filter:['all',ground,['!',['in',fn,['literal',['voetpad','voetgangersgebied','voetpad op trap','ruiterpad']]]]],paint:{'line-opacity':bgtFade,'line-color':'#c3cee2','line-width':['interpolate',['linear'],['zoom'],16,.5,18,1.5]}},
+    {id:'bgt-weg',type:'fill',source:'bgt','source-layer':'wegdeel',minzoom:17,filter:ground,paint:{'fill-opacity':bgtFade,'fill-color':['match',fn,
+      ['fietspad'],'#f1a9a6',['voetpad','voetgangersgebied','voetpad op trap','ruiterpad'],'#e5eaf3',['woonerf'],'#eef0f6',['parkeervlak'],'#dde4ef',['inrit'],'#eff3f9',['OV-baan','spoorbaan'],'#d3dae7',['rijbaan autosnelweg','rijbaan autoweg'],'#ffffff','#ffffff']}},
+    {id:'bgt-overbrugging',type:'fill',source:'bgt','source-layer':'overbruggingsdeel',minzoom:17,paint:{'fill-opacity':bgtFade,'fill-color':'#ffffff','fill-outline-color':'#aab8d4'}},
+    {id:'bgt-weg-brug',type:'fill',source:'bgt','source-layer':'wegdeel',minzoom:17,filter:['>=',['to-number',['get','relatieve_hoogteligging'],0],1],paint:{'fill-opacity':bgtFade,'fill-color':['match',fn,['fietspad'],'#f1a9a6',['voetpad','voetgangersgebied'],'#e5eaf3','#ffffff'],'fill-outline-color':'#aab8d4'}},
+    {id:'bgt-spoor',type:'line',source:'bgt','source-layer':'spoor',minzoom:17,filter:ground,paint:{'line-opacity':bgtFade,'line-color':['match',fn,['tram','sneltram'],'#8d9cb8','#7f8eaa'],'line-width':['interpolate',['linear'],['zoom'],16,1,18,2.5]}},
+    {id:'weg-middenlijn',type:'line',source:'brt','source-layer':'wegdeellijn',minzoom:17.3,filter:['all',notTunnel,['in',vt,['literal',['hoofdweg','regionale weg','autosnelweg','E-weg','lokale weg']]]],paint:{'line-color':'#c3cee2','line-width':['interpolate',['linear'],['zoom'],16.5,.6,18,1.4],'line-dasharray':[4,4]}},
     {id:'gebouw-2d',type:'fill',source:'brt','source-layer':'gebouwvlak',minzoom:11,paint:{'fill-color':C.bld,'fill-outline-color':'#7f9ad6','fill-opacity':['interpolate',['linear'],['zoom'],11,.5,13,1]}},
     {id:'gebouw-schatting',type:'fill-extrusion',source:'brt','source-layer':'gebouwvlak',minzoom:13.5,layout:{visibility:'none'},paint:{
       'fill-extrusion-color':C.bld,'fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,15,10],'fill-extrusion-opacity':.95,'fill-extrusion-vertical-gradient':true}},
@@ -277,7 +307,7 @@ const labelEls=LABELS.map(([n,lon,lat,zmin,zmax,k])=>{
   new maplibregl.Marker({element:el}).setLngLat([lon,lat]).addTo(map);return {el,zmin,zmax};
 });
 // ---------- POI's ----------
-const active=new Set(Object.keys(CATS));const osmEls=new Map();
+const active=new Set(Object.keys(CATS));
 const poiEls=POIS.map(([n,cat,lon,lat])=>{
   const el=document.createElement('div');el.className='poi';el.style.setProperty('--c',CATS[cat].c);
   el.innerHTML=svg(cat==='transit'&&/Airport|Schiphol/.test(n)?IC.plane:IC[cat]);el.title=n;el.tabIndex=0;
@@ -289,7 +319,7 @@ function updateVisibility(){
   const z=map.getZoom();
   labelEls.forEach(l=>l.el.classList.toggle('hide',z<l.zmin||z>l.zmax));
   poiEls.forEach(p=>p.el.classList.toggle('hide',z<8.5||!active.has(p.cat)));
-  osmEls.forEach(p=>p.el.classList.toggle('hide',z<14.5||!active.has(p.cat)));
+  if(typeof applyCatFilter==='function')applyCatFilter();
 }
 map.on('zoom',updateVisibility);
 
@@ -454,6 +484,7 @@ let selId=null,keepSel=false,bSeq=0;
 const LSR='https://api.pdok.nl/bzk/locatieserver/search/v3_1/';
 function facts(rows){const dl=$('iFacts');dl.innerHTML='';rows.filter(r=>r[1]).forEach(([k,v])=>{const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd);});}
 async function pickBuilding(e){
+  if(map.getLayer('osm-poi')&&map.queryRenderedFeatures(e.point,{layers:['osm-poi']}).length)return;
   const fs=map.queryRenderedFeatures(e.point,{layers:['landmarks','gebouw-3d','gebouw-schatting'].filter(l=>map.getLayer(l))});
   if(!fs.length)return;
   const f=fs[0],ll=[e.lngLat.lng,e.lngLat.lat],P=f.properties||{},seq=++bSeq;
@@ -521,30 +552,38 @@ if('geolocation' in navigator){
 // ---------- 3 + 5. OpenStreetMap: POI's en bomen via Overpass ----------
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 const OSM_RULES=[
-  [t=>/^(restaurant|cafe|fast_food|bar|pub|ice_cream|food_court)$/.test(t.amenity),'food'],
-  [t=>t.amenity==='fuel'||t.amenity==='charging_station'&&t.name,'fuel'],
-  [t=>t.railway==='station'||t.public_transport==='station'||t.amenity==='bus_station'||t.amenity==='ferry_terminal','transit'],
+  [t=>/^(hospital|clinic|doctors|pharmacy|police|fire_station|dentist)$/.test(t.amenity)||t.healthcare==='pharmacy','health'],
+  [t=>/^(atm|bank|bureau_de_change)$/.test(t.amenity),'money'],
+  [t=>/^(cinema|theatre|nightclub|arts_centre|casino|concert_hall)$/.test(t.amenity),'fun'],
+  [t=>/^(restaurant|cafe|fast_food|bar|pub|ice_cream|food_court|biergarten)$/.test(t.amenity),'food'],
+  [t=>/^(fuel|charging_station|car_wash)$/.test(t.amenity)||t.amenity==='parking'&&/^(multi-storey|underground)$/.test(t.parking)||/^(car|car_repair|car_parts|tyres)$/.test(t.shop),'car'],
+  [t=>t.railway==='station'||t.public_transport==='station'||t.amenity==='bus_station'||t.amenity==='ferry_terminal'||t.amenity==='bicycle_rental','transit'],
+  [t=>/^(clothes|shoes|fashion|boutique|hairdresser|beauty|jewelry|tattoo)$/.test(t.shop),'style'],
+  [t=>/^(hotel|hostel|guest_house|motel|apartment)$/.test(t.tourism),'hotel'],
+  [t=>/^(fitness_centre|stadium|sports_centre|swimming_pool|ice_rink|sports_hall)$/.test(t.leisure),'sport'],
   [t=>!!t.shop,'shop'],
-  [t=>/^(museum|attraction|viewpoint|gallery|zoo|theme_park)$/.test(t.tourism)||t.historic==='monument'||t.historic==='castle'||t.man_made==='windmill','sight'],
-  [t=>/^(stadium|sports_centre|swimming_pool|ice_rink)$/.test(t.leisure),'sport'],
-  [t=>/^(park|nature_reserve|garden)$/.test(t.leisure),'nature']
+  [t=>/^(museum|attraction|viewpoint|gallery|zoo|theme_park|artwork)$/.test(t.tourism)||/^(monument|castle|memorial)$/.test(t.historic)||t.man_made==='windmill','sight'],
+  [t=>/^(park|nature_reserve|garden|playground)$/.test(t.leisure),'nature']
 ];
+const DEFAULT_NAME={car:t=>t.amenity==='fuel'?(t.brand||'Tankstation'):t.amenity==='charging_station'?(t.operator?'Laadpaal '+t.operator:'Laadpaal'):t.amenity==='parking'?'Parkeergarage':null,
+  money:t=>t.amenity==='atm'?(t.operator?'Geldautomaat '+t.operator:'Geldautomaat'):null,health:t=>t.amenity==='pharmacy'?'Apotheek':null,
+  sight:t=>t.man_made==='windmill'?'Molen':t.tourism==='viewpoint'?'Uitzichtpunt':null,transit:t=>t.amenity==='bicycle_rental'?'Fietsverhuur':null};
 const osmDone=new Set();let osmBusy=false,osmTimer=0;
-const treeFeats=[];const treeIds=new Set();
+const treeFeats=[];const treeIds=new Set();const poiFeats=new Map();
 function osmQuery(s,w,n,e,trees){
   const bb=`(${s.toFixed(5)},${w.toFixed(5)},${n.toFixed(5)},${e.toFixed(5)})`;
   return `[out:json][timeout:25];(`+
-    `nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub|ice_cream|fuel|bus_station|ferry_terminal)$"]["name"]${bb};`+
-    `nwr["amenity"="fuel"]${bb};nwr["railway"="station"]${bb};`+
-    `nwr["shop"~"^(supermarket|mall|department_store|clothes|bakery|convenience|books|electronics|shoes|bicycle)$"]["name"]${bb};`+
-    `nwr["tourism"~"^(museum|attraction|viewpoint|gallery|zoo|theme_park)$"]["name"]${bb};nwr["man_made"="windmill"]${bb};`+
-    `nwr["leisure"~"^(stadium|sports_centre|swimming_pool|park|nature_reserve)$"]["name"]${bb};`+
-    `)->.p;.p out center tags 600;`+
+    `nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub|ice_cream|biergarten|bus_station|ferry_terminal|cinema|theatre|nightclub|arts_centre|casino|hospital|clinic|police|bank)$"]["name"]${bb};`+
+    `nwr["amenity"~"^(fuel|charging_station|atm|pharmacy|bicycle_rental)$"]${bb};nwr["amenity"="parking"]["parking"~"^(multi-storey|underground)$"]${bb};nwr["railway"="station"]${bb};`+
+    `nwr["shop"]["name"]${bb};`+
+    `nwr["tourism"~"^(museum|attraction|gallery|zoo|theme_park|hotel|hostel|guest_house|motel)$"]["name"]${bb};nwr["tourism"="viewpoint"]${bb};nwr["man_made"="windmill"]${bb};`+
+    `nwr["leisure"~"^(stadium|sports_centre|swimming_pool|fitness_centre|park|nature_reserve)$"]["name"]${bb};nwr["historic"~"^(monument|castle)$"]["name"]${bb};`+
+    `)->.p;.p out center tags 1500;`+
     (trees?`node["natural"="tree"]${bb};out skel 4000;`:'');
 }
 async function loadOsm(){
   const z=map.getZoom();if(z<14.5||osmBusy)return;
-  const c=map.getCenter(),G=0.01; // vakken van ~1 km
+  const c=map.getCenter(),G=0.008;
   const gx=Math.floor(c.lng/G),gy=Math.floor(c.lat/G*1.6);
   const cells=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const k=(gx+dx)+'_'+(gy+dy);if(!osmDone.has(k))cells.push([k,gx+dx,gy+dy]);}
   if(!cells.length)return;
@@ -559,31 +598,40 @@ async function loadOsm(){
       const j=await r.json();addOsm(j.elements||[]);cells.forEach(c=>osmDone.add(c[0]));ok=true;break;
     }catch(err){console.warn('overpass',url,err);}
   }
-  osmBusy=false;$('st2').textContent=ok?` · ${osmEls.size} OSM-punten, ${treeFeats.length/2|0} bomen`:' · OpenStreetMap niet bereikbaar';
-  if(!ok)setTimeout(()=>{},0);
+  osmBusy=false;$('st2').textContent=ok?` · ${poiFeats.size} OSM-punten, ${treeFeats.length/2|0} bomen`:' · OpenStreetMap niet bereikbaar';
 }
 function addOsm(els){
   let newTrees=false;
   for(const el of els){
-    if(el.type==='node'&&!el.tags){ // boom
-      if(treeIds.has(el.id))continue;treeIds.add(el.id);addTree(el.lon,el.lat,el.id);newTrees=true;continue;
-    }
-    const t=el.tags||{};if(t.natural==='tree'){if(!treeIds.has(el.id)){treeIds.add(el.id);addTree(el.lon,el.lat,el.id);newTrees=true;}continue;}
-    const key=el.type+el.id;if(osmEls.has(key))continue;
+    const t=el.tags;
+    if(!t||t.natural==='tree'){if(!treeIds.has(el.id)){treeIds.add(el.id);addTree(el.lon,el.lat,el.id);newTrees=true;}continue;}
+    const key=el.type+el.id;if(poiFeats.has(key))continue;
     const lon=el.lon??el.center?.lon,lat=el.lat??el.center?.lat;if(lon==null)continue;
     let cat=null;for(const [f,c] of OSM_RULES){if(f(t)){cat=c;break;}}if(!cat)continue;
-    const name=t.name||(cat==='fuel'?(t.brand||'Tankstation'):cat==='sight'&&t.man_made==='windmill'?'Molen':null);if(!name)continue;
-    const dom=document.createElement('div');dom.className='poi sm';dom.style.setProperty('--c',CATS[cat].c);dom.innerHTML=svg(IC[cat]);dom.title=name;dom.tabIndex=0;
-    const open=ev=>{ev.stopPropagation();showInfo(name,cat,[lon,lat]);};
-    dom.addEventListener('click',open);dom.addEventListener('keydown',ev=>{if(ev.key==='Enter')open(ev);});
-    const mk=new maplibregl.Marker({element:dom}).setLngLat([lon,lat]).addTo(map);
-    osmEls.set(key,{el:dom,cat,mk,ll:[lon,lat]});
+    const name=t.name||(DEFAULT_NAME[cat]&&DEFAULT_NAME[cat](t));if(!name)continue;
+    poiFeats.set(key,{type:'Feature',geometry:{type:'Point',coordinates:[lon,lat]},properties:{cat,name,sub:osmSub(t)}});
   }
-  // beperk het aantal DOM-markers: verwijder de verste
-  if(osmEls.size>700){const c=map.getCenter();[...osmEls.entries()].sort((a,b)=>dist([c.lng,c.lat],b[1].ll)-dist([c.lng,c.lat],a[1].ll)).slice(0,osmEls.size-700).forEach(([k,v])=>{v.mk.remove();osmEls.delete(k);});}
+  if(poiFeats.size>6000){const c=map.getCenter();[...poiFeats.entries()].sort((a,b)=>dist([c.lng,c.lat],b[1].geometry.coordinates)-dist([c.lng,c.lat],a[1].geometry.coordinates)).slice(0,poiFeats.size-6000).forEach(([k])=>poiFeats.delete(k));}
+  map.getSource('osmpoi').setData({type:'FeatureCollection',features:[...poiFeats.values()]});
   if(newTrees)map.getSource('trees').setData({type:'FeatureCollection',features:treeFeats});
-  updateVisibility();
 }
+const SUB={restaurant:'Restaurant',cafe:'Café',fast_food:'Fastfood',bar:'Bar',pub:'Kroeg',ice_cream:'IJssalon',fuel:'Tankstation',charging_station:'Laadpaal',parking:'Parkeergarage',atm:'Geldautomaat',bank:'Bank',pharmacy:'Apotheek',hospital:'Ziekenhuis',clinic:'Kliniek',doctors:'Huisarts',police:'Politie',cinema:'Bioscoop',theatre:'Theater',nightclub:'Nachtclub',supermarket:'Supermarkt',clothes:'Kledingwinkel',hairdresser:'Kapper',bicycle:'Fietsenwinkel',car:'Autodealer',car_repair:'Garage',hotel:'Hotel',hostel:'Hostel',fitness_centre:'Sportschool',viewpoint:'Uitzichtpunt',museum:'Museum',station:'Station'};
+const osmSub=t=>SUB[t.amenity]||SUB[t.shop]||SUB[t.tourism]||SUB[t.leisure]||SUB[t.railway]||'';
+// iconen als afbeeldingen voor de symboollaag (geen externe sprites nodig)
+function poiImage(cat){
+  const S=64,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d');
+  g.beginPath();g.arc(S/2,S/2,S/2-4,0,Math.PI*2);g.fillStyle=CATS[cat].c;g.fill();g.lineWidth=4;g.strokeStyle='#fff';g.stroke();
+  const path=(IC[cat].match(/d="([^"]+)"/)||[])[1];if(path){g.save();g.translate(S/2-16,S/2-16);g.scale(32/24,32/24);g.fillStyle='#fff';g.fill(new Path2D(path),'evenodd');g.restore();}
+  return g.getImageData(0,0,S,S);
+}
+function setupOsmLayer(){
+  for(const k in CATS)if(!map.hasImage('poi-'+k))map.addImage('poi-'+k,poiImage(k),{pixelRatio:2});
+  map.addLayer({id:'osm-poi',type:'symbol',source:'osmpoi',minzoom:14.5,layout:{'icon-image':['concat','poi-',['get','cat']],'icon-size':['interpolate',['linear'],['zoom'],14.5,.7,17,1],'icon-allow-overlap':['step',['zoom'],false,17,true],'icon-padding':1,'symbol-sort-key':['match',['get','cat'],'sight',0,'transit',1,'food',3,4]}});
+  applyCatFilter();
+  map.on('click','osm-poi',e=>{if(markMode)return;const f=e.features[0];e.originalEvent.__poi=true;showInfo(f.properties.name,f.properties.cat,f.geometry.coordinates);if(f.properties.sub)$('iCat').textContent=CATS[f.properties.cat].n+' · '+f.properties.sub;});
+  map.on('mouseenter','osm-poi',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','osm-poi',()=>map.getCanvas().style.cursor='');
+}
+function applyCatFilter(){if(map.getLayer('osm-poi'))map.setFilter('osm-poi',['in',['get','cat'],['literal',[...active]]]);}
 // ---------- vormen in meters rond een punt ----------
 const mPerDeg=lat=>[111320*Math.cos(lat*Math.PI/180),110540];
 function poly(lon,lat,pts,rot){
@@ -629,11 +677,15 @@ function buildLandmarks(){
 }
 map.on('moveend',()=>{clearTimeout(osmTimer);osmTimer=setTimeout(loadOsm,700);});
 
-map.on('load',()=>{updateVisibility();hud();bagStatus();buildLandmarks();});
+map.on('load',()=>{setupOsmLayer();updateVisibility();hud();bagStatus();buildLandmarks();});
 let tileErr=0,tileOk=0;
 map.on('error',e=>{const m=e&&e.error&&e.error.message||'onbekend';console.warn('kaartfout',m);
   if(e.sourceId==='brt'||/fetch|tile|network|CORS/i.test(m)){tileErr++;if(!tileOk&&tileErr>=3)status('<b style="color:#ff8fa3">Kaartdata van PDOK laadt niet</b> ('+m.replace(/[<>&]/g,'')+'). Open de kaart via de https-link in plaats van als bestand.');}});
-map.on('sourcedata',e=>{if(e.sourceId==='brt'&&e.tile)tileOk++;});
+map.on('sourcedata',e=>{if(e.sourceId==='brt'&&e.tile)tileOk++;
+  // pas als de BGT-tegels echt laden, laten we de grovere BRT-wegen wegvloeien
+  if(e.sourceId==='bgt'&&e.tile&&!bgtOn){bgtOn=true;map.setPaintProperty('wegvlak','fill-opacity',brtFadeOut(.95));map.setPaintProperty('weg','line-opacity',brtFadeOut(1));
+    map.setPaintProperty('weg-case','line-opacity',['interpolate',['linear'],['zoom'],8,0,10,.9,17,.9,17.3,0]);}});
+let bgtOn=false;
 // start: kort 'intro' van heel Nederland naar Amsterdam is optioneel; begin 2D boven heel NL
 updateVisibility();
 }
