@@ -267,11 +267,10 @@ const style={
     {id:'gebouw-schatting',type:'fill-extrusion',source:'brt','source-layer':'gebouwvlak',minzoom:13.5,layout:{visibility:'none'},paint:{
       'fill-extrusion-color':C.bld,'fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,15,10],'fill-extrusion-opacity':.95,'fill-extrusion-vertical-gradient':true}},
     {id:'meubilair',type:'fill-extrusion',source:'furniture',minzoom:16.5,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':1}},
-    {id:'gebouw-3d',filter:['!=',['get','roof'],1],type:'fill-extrusion',source:'bag3d',minzoom:13.5,paint:{
+    {id:'gebouw-3d',type:'fill-extrusion',source:'bag3d',minzoom:13.5,paint:{
       'fill-extrusion-color':['case',['boolean',['feature-state','sel'],false],'#ff5fb7',['interpolate',['linear'],['get','h'],3,'#8fa9ea',20,C.bld,80,'#aac0f2',200,'#b9cdf6']],
       'fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,15,['get','h']],
       'fill-extrusion-base':['get','b'],'fill-extrusion-opacity':.96,'fill-extrusion-vertical-gradient':true}},
-    {id:'daken',type:'fill-extrusion',source:'bag3d',minzoom:13.5,filter:['==',['get','roof'],1],paint:{'fill-extrusion-color':'#b2c5ef','fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,15,['get','h']],'fill-extrusion-base':['interpolate',['linear'],['zoom'],13.5,0,15,['get','b']],'fill-extrusion-opacity':.96,'fill-extrusion-vertical-gradient':false}},
     {id:'bomen',type:'fill-extrusion',source:'trees',minzoom:15,paint:{'fill-extrusion-color':['get','c'],
       'fill-extrusion-height':['interpolate',['linear'],['zoom'],15,0,16,['get','h']],'fill-extrusion-base':['interpolate',['linear'],['zoom'],15,0,16,['get','b']],'fill-extrusion-opacity':1}},
     {id:'landmarks',type:'fill-extrusion',source:'landmarks',minzoom:12.5,paint:{'fill-extrusion-color':['get','c'],
@@ -482,8 +481,9 @@ async function loadBag(){
     const u=`${WFS}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=${encodeURIComponent(bagLayer)}&OUTPUTFORMAT=application/json&SRSNAME=EPSG:28992&BBOX=${x},${y},${x+S},${y+S},EPSG:28992&COUNT=4000`;
     fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(j=>{
       for(const f of j.features||[]){const g=convGeom(f.geometry);if(!g)continue;const id=f.id||JSON.stringify(g.coordinates[0][0]);
-        if(!feats.has(id))feats.set(id,bagFeatures(g,f.properties||{}));}
-      if(feats.size>30000){const ks=[...feats.keys()].slice(0,feats.size-30000);ks.forEach(k=>feats.delete(k));}
+        if(!feats.has(id))feats.set(id,bagFeatures(g,f.properties||{},id));}
+      if(feats.size>30000){const ks=[...feats.keys()].slice(0,feats.size-30000);ks.forEach(k=>{feats.delete(k);roofMesh.delete(k);});}
+      roofLayer.dirty=true;
       bagState='ok';map.getSource('bag3d').setData({type:'FeatureCollection',features:[...feats.values()].flat()});
       map.setLayoutProperty('gebouw-schatting','visibility','none');
     }).catch(err=>{
@@ -655,7 +655,7 @@ function setupOsmLayer(){
 }
 function applyCatFilter(){if(map.getLayer('osm-poi'))map.setFilter('osm-poi',['in',['get','cat'],['literal',[...active]]]);}
 // ---------- dakvormen: schuine daken benaderd met trapsgewijze lagen ----------
-function roofParts(g,P,base){
+function roofParts(g,P){
   // 3DBAG: b3_dak_type ('slanted' = schuin dak), b3_h_min / b3_h_max = laagste / hoogste punt van het dak (NAP), b3_h_maaiveld = maaiveld
   const typ=pickStr(P,/dak_?type/i);if(typ&&!/slanted|schuin/i.test(typ))return null;
   const keys=Object.keys(P),pk=re=>{for(const k of keys)if(re.test(k)){const v=+P[k];if(isFinite(v))return v;}return NaN;};
@@ -669,25 +669,77 @@ function roofParts(g,P,base){
   // langste zijde = richting van de nok
   let best=0,ang=0;for(let i=0;i<pts.length-1;i++){const dx=pts[i+1][0]-pts[i][0],dy=pts[i+1][1]-pts[i][1],L=dx*dx+dy*dy;if(L>best){best=L;ang=Math.atan2(dy,dx);}}
   const ca=Math.cos(ang),sa=Math.sin(ang);
-  const loc=pts.map(([x,y])=>[x*ca+y*sa,-x*sa+y*ca]); // u langs de nok, v dwars
-  // alleen voor (bijna) rechthoekige, niet te kleine delen; anders ontstaan punten en pieken
+  let loc=pts.slice(0,-1).map(([x,y])=>[x*ca+y*sa,-x*sa+y*ca]); // u langs de nok, v dwars
   const us=loc.map(p=>p[0]),vs=loc.map(p=>p[1]),uw=Math.max(...us)-Math.min(...us),vw=Math.max(...vs)-Math.min(...vs);
-  let area=0;for(let i=0;i<loc.length-1;i++)area+=loc[i][0]*loc[i+1][1]-loc[i+1][0]*loc[i][1];area=Math.abs(area)/2;
+  let area=0;for(let i=0;i<loc.length;i++){const a=loc[i],b=loc[(i+1)%loc.length];area+=a[0]*b[1]-b[0]*a[1];}area=Math.abs(area)/2;
   if(vw<4||uw<4||area<30||area/(uw*vw)<.72)return null;
-  const vc=(Math.max(...vs)+Math.min(...vs))/2;
-  const N=Math.max(5,Math.min(14,Math.round((ridge-eaves)/.35))),out=[];
-  for(let i=1;i<=N;i++){
-    const f=1-i/(N+.4),r=loc.map(([u,v])=>{const vv=vc+(v-vc)*f;return [cx+(u*ca-vv*sa)/kx,cy+(u*sa+vv*ca)/ky];});
-    out.push({type:'Feature',geometry:{type:'Polygon',coordinates:[r]},properties:{fid:++fidSeq,roof:1,b:eaves+(i-1)*(ridge-eaves)/N,h:eaves+i*(ridge-eaves)/N}});
+  const vc=(Math.max(...vs)+Math.min(...vs))/2,half=vw/2;
+  const zOf=v=>ridge-(ridge-eaves)*Math.min(1,Math.abs(v-vc)/half);
+  // voeg punten toe waar de omtrek de nok kruist
+  const r2=[];for(let i=0;i<loc.length;i++){const a=loc[i],b=loc[(i+1)%loc.length];r2.push(a);
+    if((a[1]-vc)*(b[1]-vc)<0){const t=(vc-a[1])/(b[1]-a[1]);r2.push([a[0]+t*(b[0]-a[0]),vc]);}}
+  const toLL=([u,v])=>[cx+(u*ca-v*sa)/kx,cy+(u*sa+v*ca)/ky];
+  const tris=[]; // elk: [[u,v,z]x3]
+  // dakvlakken: elke helft als waaier vanuit zijn zwaartepunt
+  for(const side of [-1,1]){
+    const hp=r2.filter(p=>side<0?p[1]<=vc+1e-6:p[1]>=vc-1e-6);if(hp.length<3)continue;
+    let mu=0,mv=0;hp.forEach(p=>{mu+=p[0];mv+=p[1];});mu/=hp.length;mv/=hp.length;
+    const c=[mu,mv,zOf(mv)];
+    for(let i=0;i<hp.length;i++){const a=hp[i],b=hp[(i+1)%hp.length];tris.push([c,[a[0],a[1],zOf(a[1])],[b[0],b[1],zOf(b[1])]]);}
   }
-  return {eaves,parts:out};
+  // geveldriehoeken: verticale vlakken tussen dakgoot en dak langs de omtrek
+  for(let i=0;i<r2.length;i++){const a=r2[i],b=r2[(i+1)%r2.length],za=zOf(a[1]),zb=zOf(b[1]);if(za-eaves<.05&&zb-eaves<.05)continue;
+    tris.push([[a[0],a[1],eaves],[b[0],b[1],eaves],[b[0],b[1],zb]],[[a[0],a[1],eaves],[b[0],b[1],zb],[a[0],a[1],za]]);}
+  // naar lon/lat + kleur met eenvoudige belichting
+  const L=[-.45,.55,.7],ln=Math.hypot(...L);
+  const mesh=[];
+  for(const t of tris){
+    const p=t.map(q=>{const [x,y]=[q[0]*ca-q[1]*sa,q[0]*sa+q[1]*ca];return [x,y,q[2]];});
+    const e1=[p[1][0]-p[0][0],p[1][1]-p[0][1],p[1][2]-p[0][2]],e2=[p[2][0]-p[0][0],p[2][1]-p[0][1],p[2][2]-p[0][2]];
+    let n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];const nl=Math.hypot(...n)||1;n=n.map(x=>x/nl);
+    if(n[2]<0)n=n.map(x=>-x);
+    const vertical=Math.abs(n[2])<.2;
+    const d=Math.abs(n[0]*L[0]+n[1]*L[1]+n[2]*L[2])/ln;
+    const shade=vertical?.80+.12*d:.88+.16*d;
+    for(const q of t){const ll=toLL(q);mesh.push(ll[0],ll[1],q[2],shade);}
+  }
+  return {eaves,mesh};
 }
-function bagFeatures(g,P){
+function bagFeatures(g,P,id){
   const props={fid:++fidSeq,h:heightOf(P),b:0,pid:pickStr(P,/^identificatie$|pand.*id/i),bj:pickStr(P,/bouwjaar/i),lagen:pickStr(P,/bouwlagen|verdiepingen/i)};
-  const arr=[{type:'Feature',geometry:g,properties:props}];
-  const rf=roofParts(g,P);if(rf&&rf.eaves<props.h){props.h=rf.eaves;arr.push(...rf.parts);}
-  return arr;
+  const rf=roofParts(g,P);if(rf&&rf.eaves<props.h+3){props.h=rf.eaves;roofMesh.set(id,rf.mesh);}
+  return [{type:'Feature',geometry:g,properties:props}];
 }
+// ---------- eigen WebGL-laag voor echte schuine dakvlakken ----------
+const roofMesh=new Map();
+const ROOF_RGB=[0x9f/255,0xb6/255,0xea/255];
+const roofLayer={id:'daken',type:'custom',renderingMode:'3d',
+  onAdd(m,gl){
+    const vs=`attribute vec3 p;attribute float s;uniform mat4 u;varying float vs;void main(){vs=s;gl_Position=u*vec4(p,1.0);}`;
+    const fs=`precision mediump float;uniform vec3 c;varying float vs;void main(){gl_FragColor=vec4(min(c*vs*1.02,1.0),1.0);}`;
+    const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o;};
+    this.pr=gl.createProgram();gl.attachShader(this.pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(this.pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(this.pr);
+    this.aP=gl.getAttribLocation(this.pr,'p');this.aS=gl.getAttribLocation(this.pr,'s');this.uM=gl.getUniformLocation(this.pr,'u');this.uC=gl.getUniformLocation(this.pr,'c');
+    this.buf=gl.createBuffer();this.n=0;this.dirty=true;this.gl=gl;
+  },
+  upload(){
+    const gl=this.gl;if(!gl)return;const arr=[];let o=null;
+    for(const m of roofMesh.values()){for(let i=0;i<m.length;i+=4){
+      const mc=maplibregl.MercatorCoordinate.fromLngLat([m[i],m[i+1]],m[i+2]);
+      if(!o)o=[mc.x,mc.y];arr.push(mc.x-o[0],mc.y-o[1],mc.z,m[i+3]);}}
+    this.o=o;this.n=arr.length/4;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);this.dirty=false;
+  },
+  render(gl,matrix){
+    if(map.getZoom()<15||!map.getLayer('gebouw-3d'))return;
+    if(this.dirty)this.upload();if(!this.n||!this.o)return;
+    const [ox,oy]=this.o,M=Array.from(matrix);for(let i=0;i<4;i++)M[12+i]=matrix[i]*ox+matrix[4+i]*oy+matrix[12+i];
+    gl.useProgram(this.pr);gl.uniformMatrix4fv(this.uM,false,new Float32Array(M));gl.uniform3fv(this.uC,ROOF_RGB);
+    gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.enableVertexAttribArray(this.aP);gl.vertexAttribPointer(this.aP,3,gl.FLOAT,false,16,0);
+    gl.enableVertexAttribArray(this.aS);gl.vertexAttribPointer(this.aS,1,gl.FLOAT,false,16,12);
+    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
+    gl.drawArrays(gl.TRIANGLES,0,this.n);
+  }
+};
 
 // ---------- straatmeubilair en wegmarkeringen uit OpenStreetMap ----------
 const furnFeats=new Map(),markLines=new Map(),markPolys=new Map(),onewayLines=new Map(),detDone=new Set();let detBusy=false,detTimer=0;
@@ -822,7 +874,7 @@ async function setupBgt(){
   map.addSource('bagnr',{type:'vector',tiles:[BAG_T],minzoom:BAGZ,maxzoom:17,attribution:'PDOK BAG'});
   map.addLayer({id:'huisnummers',type:'symbol',source:'bagnr','source-layer':'adres',minzoom:Math.max(BAGZ,16.5),layout:{'text-field':['concat',['to-string',['coalesce',['get','huisnummer'],'']],['coalesce',['get','huisletter'],'']],'text-font':['Noto Sans Medium'],'text-size':['interpolate',['linear'],['zoom'],16.5,9,19,13],'text-padding':1},paint:{'text-color':'#7a88a8','text-halo-color':'#ffffff','text-halo-width':1.2}},'gebouw-3d');
 }
-map.on('load',()=>{map.addImage('pijl',arrowImage(),{pixelRatio:2});setupOsmLayer();updateVisibility();hud();bagStatus();buildLandmarks();setupBgt();});
+map.on('load',()=>{map.addImage('pijl',arrowImage(),{pixelRatio:2});map.addLayer(roofLayer,'route-glow');setupOsmLayer();updateVisibility();hud();bagStatus();buildLandmarks();setupBgt();});
 let tileErr=0,tileOk=0;
 map.on('error',e=>{const m=e&&e.error&&e.error.message||'onbekend';console.warn('kaartfout',m);
   if(e.sourceId==='brt'||/fetch|tile|network|CORS/i.test(m)){tileErr++;if(!tileOk&&tileErr>=3)status('<b style="color:#ff8fa3">Kaartdata van PDOK laadt niet</b> ('+m.replace(/[<>&]/g,'')+'). Open de kaart via de https-link in plaats van als bestand.');}});
