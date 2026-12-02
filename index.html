@@ -112,11 +112,12 @@ html,body{margin:0;height:100%;background:var(--fog);color:var(--ink);font:500 1
 <div class="actions cond">
   <button id="bRecenter"><span>Centreren</span><span class="key">C</span></button>
   <button id="b3d"><span id="t3d">3D-weergave: auto</span><span class="key">V</span></button>
+  <button id="bTer" class="on"><span id="tTer">Reliëf: ×1,5</span><span class="key">H</span></button>
   <button id="bMark"><span>Marker plaatsen</span><span class="key">M</span></button>
   <button id="bDest" class="hide"><span>Route wissen</span><span class="key">X</span></button>
 </div>
 
-<div class="status" id="status"><span id="st1">Kaart laden…</span><span id="st2"></span></div>
+<div class="status" id="status"><span id="st1">Kaart laden…</span><span id="st2"></span><span id="st3"></span></div>
 <div class="search"><input id="q" type="search" placeholder="Zoek een adres of plaats" autocomplete="off" aria-label="Zoek een adres of plaats"><div class="sres" id="sres"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -128,8 +129,8 @@ html,body{margin:0;height:100%;background:var(--fog);color:var(--ink);font:500 1
 <aside class="panel" id="about"><button class="close" aria-label="Sluiten">×</button>
   <h2 class="cond">Over deze kaart</h2>
   <p>Uitgezoomd zie je een platte 2D-kaart. Vanaf zoomniveau 14 kantelt de camera vanzelf naar een 3D birds-eye view met gebouwen.</p>
-  <p>Ondergrond: PDOK BRT-Achtergrondkaart. Gebouwhoogtes: 3DBAG. Zoeken en adressen: PDOK Locatieserver. Extra punten en bomen: OpenStreetMap (Overpass). Routes: OSRM via routing.openstreetmap.de. Landmarks zijn vereenvoudigde, handgemaakte 3D-modellen.</p><p>Tik op een gebouw voor adres, bouwjaar, hoogte en gebruiksdoel.</p>
-  <p style="font-size:13px;opacity:.7">Rechtermuisknop of Ctrl+slepen draait de camera. Toetsen: C centreren, V 2D/3D, M marker, X route wissen, Esc sluiten.</p>
+  <p>Ondergrond: PDOK BRT-Achtergrondkaart. Gebouwhoogtes: 3DBAG. Terreinhoogte: AHN (PDOK), met wereldwijde Terrarium-hoogtetegels als terugval. Zoeken en adressen: PDOK Locatieserver. Extra punten en bomen: OpenStreetMap (Overpass). Routes: OSRM via routing.openstreetmap.de. Landmarks zijn vereenvoudigde, handgemaakte 3D-modellen.</p><p>Tik op een gebouw voor adres, bouwjaar, hoogte en gebruiksdoel.</p>
+  <p style="font-size:13px;opacity:.7">Rechtermuisknop of Ctrl+slepen draait de camera. Toetsen: C centreren, V 2D/3D, H reliëf, M marker, X route wissen, Esc sluiten.</p>
 </aside>
 <aside class="panel" id="info"><button class="close" aria-label="Sluiten">×</button>
   <h2 class="cond" id="iName"></h2>
@@ -216,6 +217,9 @@ const style={
   version:8,glyphs:GLYPHS,
   sources:{
     brt:{type:'vector',tiles:[BRT],minzoom:0,maxzoom:17,attribution:'<a href="https://www.pdok.nl">PDOK</a> BRT-A · Kadaster'},
+    // hoogtedata: AHN (PDOK) waar beschikbaar, anders wereldwijde Terrarium-tegels; zie het eigen 'dem://'-protocol hieronder
+    dem:{type:'raster-dem',tiles:['dem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:15,attribution:'Hoogte: <a href="https://www.ahn.nl">AHN</a> via PDOK, Terrarium (Mapzen/AWS)'},
+    demhs:{type:'raster-dem',tiles:['dem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:15},
     bag3d:{type:'geojson',promoteId:'fid',data:{type:'FeatureCollection',features:[]},attribution:'<a href="https://3dbag.nl">3DBAG</a>'},
     route:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
     trees:{type:'geojson',data:{type:'FeatureCollection',features:[]},attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
@@ -237,6 +241,8 @@ const style={
       ['steenglooing','aanlegsteiger'],'#c3ccd8','rgba(0,0,0,0)']}},
     {id:'water',type:'fill',source:'brt','source-layer':'waterdeelvlak',paint:{'fill-color':['match',vt,['zee'],C.waterDeep,['droogvallend'],'#8fe0ee',C.water]}},
     {id:'water-edge',type:'line',source:'brt','source-layer':'waterdeelvlak',minzoom:11,paint:{'line-color':'#e8fbff','line-width':['interpolate',['linear'],['zoom'],11,.5,16,2],'line-opacity':.7}},
+    {id:'relief',type:'hillshade',source:'demhs',paint:{'hillshade-shadow-color':'#22325c','hillshade-highlight-color':'#ffffff','hillshade-accent-color':'#3a4f80','hillshade-illumination-direction':315,
+      'hillshade-exaggeration':['interpolate',['linear'],['zoom'],6,.55,12,.4,17,.25]}},
     {id:'wegvlak',type:'fill',source:'brt','source-layer':'wegdeelvlak',minzoom:12,filter:notTunnel,paint:{'fill-color':['match',vt,['fietspad'],'#eef2f7',C.road],'fill-opacity':.95}},
     {id:'rail',type:'line',source:'brt','source-layer':'spoorbaandeellijn',filter:notTunnel,minzoom:9,paint:{'line-color':C.rail,'line-width':['interpolate',['linear'],['zoom'],9,.6,16,2.5],'line-dasharray':[3,2]}},
     {id:'weg-case',type:'line',source:'brt','source-layer':'wegdeellijn',filter:['all',notTunnel,['!=',vt,'fietspad']],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.roadCase,'line-width':roadW(4.2,3.2,2.2),'line-opacity':['interpolate',['linear'],['zoom'],8,.0,10,.9]}},
@@ -279,6 +285,7 @@ const style={
     {id:'route',type:'line',source:'route',layout:{'line-cap':'round'},paint:{'line-color':'#ff5fb7','line-width':5}}
   ],
   sky:{'sky-color':'#1b233f','horizon-color':'#2c3f6b','fog-color':C.fog,'sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.35,'atmosphere-blend':.6},
+  terrain:{source:'dem',exaggeration:1.5},
   light:{anchor:'viewport',color:'#fff8ec',intensity:.22,position:[1.3,210,40]}
 };
 
@@ -286,6 +293,121 @@ const style={
 const BGT_DEFS=style.layers.filter(l=>l.source==='bgt');style.layers=style.layers.filter(l=>l.source!=='bgt');
 const BGT_SRC=style.sources.bgt;delete style.sources.bgt;
 if(!window.maplibregl){document.getElementById('err').style.display='grid';document.getElementById('errMsg').textContent='De kaartbibliotheek kon niet laden. Controleer je internetverbinding.';throw new Error('no maplibre');}
+
+// ---------- hoogtekaart: AHN (PDOK) als 3D-terrein, wereldwijde Terrarium-tegels als terugval ----------
+// MapLibre vraagt tegels op als dem://z/x/y. Wij halen daarvoor de AHN-maaiveldhoogte (DTM, dus zonder gebouwen en bomen)
+// op via de PDOK WCS in RD New, projecteren die naar de Web Mercator-tegel en coderen het resultaat als Terrarium-PNG.
+// Gaten in de AHN (water, plekken onder gebouwen) vullen we vanuit de buren; wat dan nog leeg is komt uit Terrarium.
+const TERRARIUM='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
+const AHN_WCS='https://service.pdok.nl/rws/ahn/wcs/v1_0';
+const AHN_MINZ=12; // daaronder is Terrarium (±30 m) ruim voldoende
+const ahn={state:'?',cov:null,fmt:null,fails:0,ok:0,setup:null};
+let geotiffP=null;
+const loadGeoTiff=()=>geotiffP||(geotiffP=new Promise((res,rej)=>{
+  if(window.GeoTIFF)return res(window.GeoTIFF);
+  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js';
+  s.onload=()=>window.GeoTIFF?res(window.GeoTIFF):rej(new Error('geotiff ontbreekt'));s.onerror=()=>rej(new Error('geotiff laadt niet'));document.head.append(s);
+}));
+function ahnSetup(){
+  // zoek eenmalig de DTM-laag en een float-GeoTIFF-uitvoerformaat op in de WCS
+  return ahn.setup||(ahn.setup=(async()=>{
+    try{
+      const cap=await (await fetch(`${AHN_WCS}?SERVICE=WCS&VERSION=1.0.0&REQUEST=GetCapabilities`)).text();
+      const names=[...cap.matchAll(/<(?:\w+:)?name>([^<]+)<\/(?:\w+:)?name>/gi)].map(m=>m[1].trim());
+      ahn.cov=names.find(n=>/^dtm_05m$/i.test(n))||names.find(n=>/dtm.*0_?5/i.test(n))||names.find(n=>/dtm/i.test(n));
+      if(!ahn.cov)throw new Error('geen DTM-laag in de WCS');
+      const dc=await (await fetch(`${AHN_WCS}?SERVICE=WCS&VERSION=1.0.0&REQUEST=DescribeCoverage&COVERAGE=${encodeURIComponent(ahn.cov)}`)).text();
+      const fmts=[...dc.matchAll(/<(?:\w+:)?formats>([^<]+)<\/(?:\w+:)?formats>/gi)].map(m=>m[1].trim());
+      ahn.fmt=fmts.find(f=>/float32/i.test(f))||fmts.find(f=>/tiff/i.test(f))||'image/tiff';
+      await loadGeoTiff();ahn.state='ok';console.log('AHN-hoogte:',ahn.cov,ahn.fmt);
+    }catch(e){ahn.state='off';console.warn('AHN niet bereikbaar, reliëf uit Terrarium',e);}
+    reliefStatus();
+  })());
+}
+const tile2lon=(x,z)=>x/2**z*360-180;
+const tile2lat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/2**z)))*180/Math.PI;
+async function terrariumHeights(z,x,y){
+  const r=await fetch(`${TERRARIUM}${z}/${x}/${y}.png`);if(!r.ok)throw new Error('Terrarium '+r.status);
+  const bmp=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+  const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bmp,0,0,256,256);
+  const d=g.getImageData(0,0,256,256).data,h=new Float32Array(65536);
+  // zeebodem (bathymetrie) afkappen, anders zakt de Noordzee als een kuil weg; de laagste polder ligt rond NAP -7 m
+  for(let i=0;i<65536;i++)h[i]=Math.max(-7,d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768);
+  return h;
+}
+async function ahnHeights(z,x,y){
+  const N=256,lon0=tile2lon(x,z),lon1=tile2lon(x+1,z),lat0=tile2lat(y+1,z),lat1=tile2lat(y,z);
+  const cs=[[lon0,lat0],[lon1,lat0],[lon0,lat1],[lon1,lat1]].map(c=>wgs2rd(c[0],c[1]));
+  let x1=Math.min(...cs.map(c=>c[0])),x2=Math.max(...cs.map(c=>c[0])),y1=Math.min(...cs.map(c=>c[1])),y2=Math.max(...cs.map(c=>c[1]));
+  const pad=(x2-x1)/N*2;x1=Math.floor((x1-pad)*2)/2;x2=Math.ceil((x2+pad)*2)/2;y1=Math.floor((y1-pad)*2)/2;y2=Math.ceil((y2+pad)*2)/2;
+  const u=`${AHN_WCS}?SERVICE=WCS&VERSION=1.0.0&REQUEST=GetCoverage&COVERAGE=${encodeURIComponent(ahn.cov)}&CRS=EPSG:28992&RESPONSE_CRS=EPSG:28992&BBOX=${x1},${y1},${x2},${y2}&WIDTH=${N}&HEIGHT=${N}&FORMAT=${encodeURIComponent(ahn.fmt)}`;
+  const r=await fetch(u);if(!r.ok)throw new Error('AHN HTTP '+r.status);
+  if(/xml|html|text/i.test(r.headers.get('content-type')||''))throw new Error('AHN gaf geen raster: '+(await r.text()).slice(0,160));
+  const img=await (await window.GeoTIFF.fromArrayBuffer(await r.arrayBuffer())).getImage();
+  const W=img.getWidth(),H=img.getHeight(),ras=await img.readRasters({interleave:true}),nd=img.getGDALNoData();
+  const ok=v=>Number.isFinite(v)&&v>-60&&v<400&&v!==nd;
+  const out=new Float32Array(65536).fill(NaN);
+  for(let py=0;py<256;py++){
+    const lat=tile2lat(y+(py+.5)/256,z);
+    for(let px=0;px<256;px++){
+      const [rx,ry]=wgs2rd(tile2lon(x+(px+.5)/256,z),lat);
+      const fx=(rx-x1)/(x2-x1)*W-.5,fy=(y2-ry)/(y2-y1)*H-.5,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy;
+      let s=0,w=0;
+      for(let k=0;k<4;k++){const X=ix+(k&1),Y=iy+(k>>1);if(X<0||Y<0||X>=W||Y>=H)continue;
+        const ww=(k&1?tx:1-tx)*(k>>1?ty:1-ty),v=ras[Y*W+X];if(ww>0&&ok(v)){s+=v*ww;w+=ww;}}
+      if(w>.05)out[py*256+px]=s/w;
+    }
+  }
+  return out;
+}
+function fillHoles(h,base){
+  // gaten vullen met de LAAGSTE buurwaarde: onder een gebouw is dat het maaiveld ernaast,
+  // bij water de voet van de kade of dijk (dus geen 'opgetild' water naast een dijk)
+  let miss=0;for(let i=0;i<65536;i++)if(h[i]!==h[i])miss++;
+  for(let p=0;p<24&&miss;p++){
+    const nh=h.slice();
+    for(let i=0;i<65536;i++){
+      if(h[i]===h[i])continue;const x=i&255;let m=Infinity;
+      if(x>0&&h[i-1]<m)m=h[i-1];if(x<255&&h[i+1]<m)m=h[i+1];if(i>=256&&h[i-256]<m)m=h[i-256];if(i<65280&&h[i+256]<m)m=h[i+256];
+      if(m<Infinity){nh[i]=m;miss--;}
+    }
+    h.set(nh);
+  }
+  if(miss){let lo=Infinity;for(let i=0;i<65536;i++)if(h[i]<lo)lo=h[i];
+    for(let i=0;i<65536;i++)if(h[i]!==h[i])h[i]=base?Math.min(base[i],lo):(lo<Infinity?lo:0);}
+  return h;
+}
+async function encodeTerrarium(h){
+  const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');const im=g.createImageData(256,256),d=im.data;
+  for(let i=0;i<65536;i++){const v=Math.min(Math.max(h[i],-1000),9000)+32768,f=Math.floor(v);d[i*4]=f>>8;d[i*4+1]=f&255;d[i*4+2]=Math.floor((v-f)*256);d[i*4+3]=255;}
+  g.putImageData(im,0,0);
+  const blob=await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error('png')),'image/png'));
+  return blob.arrayBuffer();
+}
+const demCache=new Map();
+function demTile(z,x,y){
+  const k=z+'/'+x+'/'+y;if(demCache.has(k))return demCache.get(k); // terrein en reliëfschaduw delen dezelfde tegels
+  const p=(async()=>{
+    const inNL=tile2lon(x+1,z)>3.2&&tile2lon(x,z)<7.3&&tile2lat(y+1,z)<53.6&&tile2lat(y,z)>50.7;
+    const wantAhn=z>=AHN_MINZ&&inNL;
+    const [base,h]=await Promise.all([
+      terrariumHeights(z,x,y).catch(e=>{console.warn('Terrarium',e);return null;}),
+      wantAhn?ahnSetup().then(()=>ahn.state==='ok'?ahnHeights(z,x,y):null).then(v=>{if(v){ahn.ok++;reliefStatus();}return v;},e=>{
+        ahn.fails++;console.warn('AHN',e);if(!ahn.ok&&ahn.fails>=4){ahn.state='off';reliefStatus();}return null;}):null
+    ]);
+    if(!h&&!base)throw new Error('geen hoogtedata');
+    return encodeTerrarium(h?fillHoles(h,base):base);
+  })();
+  demCache.set(k,p);if(demCache.size>500)demCache.delete(demCache.keys().next().value);
+  p.catch(()=>demCache.delete(k));
+  return p;
+}
+maplibregl.addProtocol('dem',async params=>{const m=/(\d+)\/(\d+)\/(\d+)/.exec(params.url);return {data:await demTile(+m[1],+m[2],+m[3])};});
+let reliefSrc='';
+function reliefStatus(){
+  const s=ahn.state==='ok'&&ahn.ok?'AHN':ahn.state==='off'?'Terrarium (AHN niet bereikbaar)':'';
+  if(s&&s!==reliefSrc){reliefSrc=s;const el=document.getElementById('st3');if(el)el.innerHTML=' · Reliëf: <b>'+s+'</b>';}
+}
 
 const map=new maplibregl.Map({container:'map',style,center:[5.3,52.15],zoom:6.8,minZoom:6,maxZoom:18.5,maxPitch:70,
   maxBounds:[[1.5,50.2],[9.2,54.2]],attributionControl:{compact:true},dragRotate:true,hash:false});
@@ -300,7 +422,7 @@ let Z0=15.5,Z1=17,PMAX=58; // kantelen naar 3D gebeurt rond het niveau waarop de
 const targetPitch=z=>mode==='2d'?0:mode==='3d'?PMAX:z<=Z0?0:z>=Z1?PMAX:(z-Z0)/(Z1-Z0)*PMAX;
 // eigen camera-animaties krijgen de juiste pitch mee; bij scrollen/knijpen zetten we de pitch direct
 let flying=false;
-map.on('moveend',()=>{flying=false;});
+map.on('moveend',()=>{flying=false;if(map.getTerrain()&&roofMesh.size)roofLayer.dirty=true;});
 const fly=o=>{flying=true;map.easeTo(Object.assign({pitch:targetPitch(o.zoom??map.getZoom())},o));};
 map.on('zoom',()=>{
   if(flying||map.isRotating()) return;
@@ -308,6 +430,16 @@ map.on('zoom',()=>{
   if(Math.abs(map.getPitch()-p)>0.3){const t=map.transform;if(t&&'pitch' in t){t.pitch=p;map.triggerRepaint();}}
 });
 map.on('zoomend',()=>{if(!flying&&map.getZoom()<Z0-0.3&&mode!=='3d'&&Math.abs(map.getBearing())>0.5) fly({bearing:0,duration:500});});
+// reliëf: normaal, overdreven (Nederland is plat, zo zie je dijken en duinen beter) of uit
+const RELIEF=[{n:'×1,5',e:1.5},{n:'×4',e:4},{n:'uit',e:0}];let reliefI=0;
+function setRelief(i,say){
+  reliefI=i;const r=RELIEF[i];
+  map.setTerrain(r.e?{source:'dem',exaggeration:r.e}:null);
+  if(map.getLayer('relief'))map.setLayoutProperty('relief','visibility',r.e?'visible':'none');
+  $('tTer').textContent='Reliëf: '+r.n;$('bTer').classList.toggle('on',!!r.e);
+  roofLayer.dirty=true;hud();
+  if(say)toast(r.e?`Reliëf aan, hoogtes ${r.n} overdreven`:'Reliëf uit, platte kaart');
+}
 function setMode(m){
   mode=m;$('t3d').textContent='3D-weergave: '+({auto:'auto','2d':'uit','3d':'aan'})[m];
   $('b3d').classList.toggle('on',m!=='auto');
@@ -319,7 +451,7 @@ function setMode(m){
 // ---------- HUD ----------
 const tick=()=>{const d=new Date();$('clock').textContent=d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});};
 tick();setInterval(tick,10000);
-function hud(){const z=map.getZoom();$('hud').innerHTML=`Zoom ${z.toFixed(1)}<small>${map.getPitch()>5?'3D birds-eye':'2D-weergave'}</small>`;}
+function hud(){const z=map.getZoom();$('hud').innerHTML=`Zoom ${z.toFixed(1)}<small>${map.getPitch()>5?'3D birds-eye':'2D-weergave'}${map.getTerrain()?' · reliëf':''}</small>`;}
 map.on('move',hud);
 
 // ---------- labels ----------
@@ -422,10 +554,11 @@ $('bRecenter').addEventListener('click',recenter);
 $('b3d').addEventListener('click',()=>setMode(mode==='auto'?'3d':mode==='3d'?'2d':'auto'));
 $('bMark').addEventListener('click',()=>toggleMark());
 $('bDest').addEventListener('click',clearRoute);
+$('bTer').addEventListener('click',()=>setRelief((reliefI+1)%RELIEF.length,true));
 addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('input,textarea'))return;
   const k=e.key.toLowerCase();
-  if(k==='c')recenter();else if(k==='v')$('b3d').click();else if(k==='m')toggleMark();else if(k==='x')clearRoute();
+  if(k==='c')recenter();else if(k==='v')$('b3d').click();else if(k==='m')toggleMark();else if(k==='x')clearRoute();else if(k==='h')$('bTer').click();
   else if(k==='escape'){openPanel('');toggleMark(false);}
 });
 
@@ -703,11 +836,11 @@ function roofParts(g,P){
     const shade=vertical?.80+.12*d:.88+.16*d;
     for(const q of t){const ll=toLL(q);mesh.push(ll[0],ll[1],q[2],shade);}
   }
-  return {eaves,mesh};
+  return {eaves,mesh,c:[cx,cy]};
 }
 function bagFeatures(g,P,id){
   const props={fid:++fidSeq,h:heightOf(P),b:0,pid:pickStr(P,/^identificatie$|pand.*id/i),bj:pickStr(P,/bouwjaar/i),lagen:pickStr(P,/bouwlagen|verdiepingen/i)};
-  const rf=roofParts(g,P);if(rf&&rf.eaves<props.h+3){props.h=rf.eaves;roofMesh.set(id,rf.mesh);}
+  const rf=roofParts(g,P);if(rf&&rf.eaves<props.h+3){props.h=rf.eaves;roofMesh.set(id,{m:rf.mesh,c:rf.c});}
   return [{type:'Feature',geometry:g,properties:props}];
 }
 // ---------- eigen WebGL-laag voor echte schuine dakvlakken ----------
@@ -715,25 +848,32 @@ const roofMesh=new Map();
 const ROOF_RGB=[0x9f/255,0xb6/255,0xea/255];
 const roofLayer={id:'daken',type:'custom',renderingMode:'3d',
   onAdd(m,gl){
-    const vs=`attribute vec3 p;attribute float s;uniform mat4 u;varying float vs;void main(){vs=s;gl_Position=u*vec4(p,1.0);}`;
+    const vs=`attribute vec3 p;attribute float s;uniform mat4 u;uniform float dz;varying float vs;void main(){vs=s;gl_Position=u*vec4(p.xy,p.z+dz,1.0);}`;
     const fs=`precision mediump float;uniform vec3 c;varying float vs;void main(){gl_FragColor=vec4(min(c*vs*1.02,1.0),1.0);}`;
     const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o;};
     this.pr=gl.createProgram();gl.attachShader(this.pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(this.pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(this.pr);
-    this.aP=gl.getAttribLocation(this.pr,'p');this.aS=gl.getAttribLocation(this.pr,'s');this.uM=gl.getUniformLocation(this.pr,'u');this.uC=gl.getUniformLocation(this.pr,'c');
+    this.aP=gl.getAttribLocation(this.pr,'p');this.aS=gl.getAttribLocation(this.pr,'s');this.uM=gl.getUniformLocation(this.pr,'u');this.uC=gl.getUniformLocation(this.pr,'c');this.uZ=gl.getUniformLocation(this.pr,'dz');
     this.buf=gl.createBuffer();this.n=0;this.dirty=true;this.gl=gl;
   },
   upload(){
     const gl=this.gl;if(!gl)return;const arr=[];let o=null;
-    for(const m of roofMesh.values()){for(let i=0;i<m.length;i+=4){
-      const mc=maplibregl.MercatorCoordinate.fromLngLat([m[i],m[i+1]],m[i+2]);
+    // met reliëf aan staat elk dak op de terreinhoogte onder het midden van het pand, net als MapLibre de muren neerzet
+    const T=map.terrain,tz=map.transform.tileZoom;
+    for(const {m,c} of roofMesh.values()){
+      const el=T?T.getElevationForLngLatZoom(new maplibregl.LngLat(c[0],c[1]),tz):0;
+      for(let i=0;i<m.length;i+=4){
+      const mc=maplibregl.MercatorCoordinate.fromLngLat([m[i],m[i+1]],m[i+2]+el);
       if(!o)o=[mc.x,mc.y];arr.push(mc.x-o[0],mc.y-o[1],mc.z,m[i+3]);}}
-    this.o=o;this.n=arr.length/4;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);this.dirty=false;
+    this.o=o;this.n=arr.length/4;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);this.dirty=false;this.t=performance.now();
   },
   render(gl,matrix){
     if(map.getZoom()<15||!map.getLayer('gebouw-3d'))return;
-    if(this.dirty)this.upload();if(!this.n||!this.o)return;
+    if(this.dirty&&!(performance.now()-(this.t||0)<250&&this.n))this.upload();else if(this.dirty)map.triggerRepaint();
+    if(!this.n||!this.o)return;
     const [ox,oy]=this.o,M=Array.from(matrix);for(let i=0;i<4;i++)M[12+i]=matrix[i]*ox+matrix[4+i]*oy+matrix[12+i];
     gl.useProgram(this.pr);gl.uniformMatrix4fv(this.uM,false,new Float32Array(M));gl.uniform3fv(this.uC,ROOF_RGB);
+    // MapLibre zet de camera op de terreinhoogte van het midden van het beeld; daar corrigeren we de daken voor
+    gl.uniform1f(this.uZ,map.getTerrain()?maplibregl.MercatorCoordinate.fromLngLat(map.getCenter(),-map.transform.elevation).z:0);
     gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.enableVertexAttribArray(this.aP);gl.vertexAttribPointer(this.aP,3,gl.FLOAT,false,16,0);
     gl.enableVertexAttribArray(this.aS);gl.vertexAttribPointer(this.aS,1,gl.FLOAT,false,16,12);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
@@ -874,11 +1014,13 @@ async function setupBgt(){
   map.addSource('bagnr',{type:'vector',tiles:[BAG_T],minzoom:BAGZ,maxzoom:17,attribution:'PDOK BAG'});
   map.addLayer({id:'huisnummers',type:'symbol',source:'bagnr','source-layer':'adres',minzoom:Math.max(BAGZ,16.5),layout:{'text-field':['concat',['to-string',['coalesce',['get','huisnummer'],'']],['coalesce',['get','huisletter'],'']],'text-font':['Noto Sans Medium'],'text-size':['interpolate',['linear'],['zoom'],16.5,9,19,13],'text-padding':1},paint:{'text-color':'#7a88a8','text-halo-color':'#ffffff','text-halo-width':1.2}},'gebouw-3d');
 }
-map.on('load',()=>{map.addImage('pijl',arrowImage(),{pixelRatio:2});map.addLayer(roofLayer,'route-glow');setupOsmLayer();updateVisibility();hud();bagStatus();buildLandmarks();setupBgt();});
+// 'style.load' i.p.v. 'load': 'load' wacht op alle tegels (ook de hoogtetegels) en dat kan even duren
+map.once('style.load',()=>{map.addImage('pijl',arrowImage(),{pixelRatio:2});map.addLayer(roofLayer,'route-glow');setupOsmLayer();updateVisibility();hud();bagStatus();buildLandmarks();setupBgt();});
 let tileErr=0,tileOk=0;
 map.on('error',e=>{const m=e&&e.error&&e.error.message||'onbekend';console.warn('kaartfout',m);
   if(e.sourceId==='brt'||/fetch|tile|network|CORS/i.test(m)){tileErr++;if(!tileOk&&tileErr>=3)status('<b style="color:#ff8fa3">Kaartdata van PDOK laadt niet</b> ('+m.replace(/[<>&]/g,'')+'). Open de kaart via de https-link in plaats van als bestand.');}});
 map.on('sourcedata',e=>{if(e.sourceId==='brt'&&e.tile)tileOk++;
+  if(e.sourceId==='dem'&&e.tile&&roofMesh.size){roofLayer.dirty=true;}
   // pas als de BGT-tegels echt laden, laten we de grovere BRT-wegen wegvloeien
   if(e.sourceId==='bgt'&&e.tile&&!bgtOn){bgtOn=true;map.setPaintProperty('wegvlak','fill-opacity',brtFadeOut(.95));map.setPaintProperty('weg','line-opacity',brtFadeOut(1));
     map.setPaintProperty('weg-case','line-opacity',['interpolate',['linear'],['zoom'],8,0,10,.9,BGTZ,.9,BGTZ+.3,0]);}});
